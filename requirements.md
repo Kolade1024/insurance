@@ -44,7 +44,7 @@ The site will not show prices or promise savings.
 - Licence number, licence holder and regulator for each one: **[NEEDED]**
 - Will you serve Quebec? If so, the site will need a French version, which is not in the current plan. **[CONFIRM]**
 
-The site stays on a private preview and collects no real customer details until the licences have been checked on the regulator's register.
+The site stays in test mode, hidden from search engines, and collects no real customer details until the licences have been checked on the regulator's register.
 
 ## 5. Pages
 

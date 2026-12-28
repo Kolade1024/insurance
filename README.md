@@ -16,10 +16,10 @@ Website for Everora Life, a trading name of Everora Financial Group Inc. Built w
 
 | Mode | What visitors get |
 | --- | --- |
-| `preview` (default) | A password on the whole site, `noindex`, "test form" notices, and `[TEST]` in email subjects |
+| `test` (default) | The whole site, open to anyone with the link, with `noindex`, "test form" notices, and `[TEST]` in email subjects |
 | `live` | The public website |
 
-Stay on `preview` until the client's licence has been checked on the regulator's register. Real personal details must not be collected before then.
+Stay on `test` until the client's licence has been checked on the regulator's register. Real personal details must not be collected before then.
 
 ## Run it on your computer
 
@@ -76,7 +76,7 @@ Right after an upload, a page can show the starting text for its first visitor. 
 
 These steps haven't been tried on a real Spaceship account yet. Test them in the trial period.
 
-1. On your computer, set `SITE_MODE=preview` in `.env.local` and run `npm run package`.
+1. On your computer, set `SITE_MODE=test` in `.env.local` and run `npm run package`.
 2. In cPanel, create a MySQL database and user. Import `deploy/schema.sql` with phpMyAdmin.
 3. Create a mailbox for the site to send from.
 4. Create a private folder for CVs in your home folder, **outside** `public_html`, for example `/home/USER/everora-cvs`.

@@ -15,7 +15,7 @@ export default function Page() {
       <p>For agents who already hold an insurance licence. We check it with the regulator before we approve your account.</p>
       {!isLive && (
         <p className="test-note">
-          <b>Test form.</b> This is a private preview. Please use made-up details, not real ones.
+          <b>Test form.</b> This website isn&apos;t open for business yet. Please use made-up details, not real ones.
         </p>
       )}
       <ActionForm action={register} submit="Create account" busy="Creating account" className="admin-form" closeWhenDone>

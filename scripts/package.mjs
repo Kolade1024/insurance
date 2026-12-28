@@ -19,4 +19,4 @@ await writeFile("deploy/app.js", 'process.env.NODE_ENV = "production";\nrequire(
 await writeFile("deploy/package.json", JSON.stringify({ name: "everora-life", private: true, engines: { node: ">=22" } }, null, 2));
 // One file to upload. cPanel's File Manager can extract it.
 execSync("tar -czf deploy.tar.gz -C deploy .");
-console.log(`\nReady: ./deploy and deploy.tar.gz (${process.env.SITE_MODE === "live" ? "LIVE" : "private preview"})`);
+console.log(`\nReady: ./deploy and deploy.tar.gz (${process.env.SITE_MODE === "live" ? "LIVE" : "test site"})`);

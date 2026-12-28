@@ -38,7 +38,7 @@ export function AdminBar({ user, current }: { user: User; current: string }) {
           </Link>
         ))}
       </nav>
-      {!isLive && <span className="badge">Private preview</span>}
+      {!isLive && <span className="badge">Test site</span>}
       <div>
         <Link href="/account">{user.name}</Link>
         <form action={signOut}>
