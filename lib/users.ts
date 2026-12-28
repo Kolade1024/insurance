@@ -1,5 +1,6 @@
 import "server-only";
 import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import { updateTag } from "next/cache";
 import { endAllSessions, type User } from "./auth";
 import { db } from "./db";
 import { passwordMatches } from "./passwords";
@@ -70,6 +71,7 @@ export const setRole = (id: number, role: Role) => db().execute("UPDATE users SE
 /** Suspending or rejecting signs the person out and frees their open requests. Returns how many were freed. */
 export async function decide(id: number, status: UserStatus, by: User) {
   await db().execute("UPDATE users SET status = ?, decided_at = UTC_TIMESTAMP(), decided_by = ? WHERE id = ?", [status, by.id, id]);
+  updateTag("agents");
   if (status === "active") return 0;
   await endAllSessions(id);
   const [open] = await db().execute<RowDataPacket[]>("SELECT id FROM submissions WHERE assigned_to = ? AND status IN ('new', 'in-progress')", [id]);
@@ -80,13 +82,14 @@ export async function decide(id: number, status: UserStatus, by: User) {
   return open.length;
 }
 
-export type Person = User & { open: number; unchecked: number };
+export type Person = User & { open: number; unchecked: number; profile: "waiting" | "public" | null };
 
 export async function listPeople(kind: "agents" | "team") {
   const [rows] = await db().query<RowDataPacket[]>(
     `SELECT u.*,
        (SELECT COUNT(*) FROM submissions s WHERE s.assigned_to = u.id AND s.status IN ('new', 'in-progress')) AS open,
-       (SELECT COUNT(*) FROM agent_licences l WHERE l.user_id = u.id AND l.checked_at IS NULL) AS unchecked
+       (SELECT COUNT(*) FROM agent_licences l WHERE l.user_id = u.id AND l.checked_at IS NULL) AS unchecked,
+       (SELECT CASE WHEN p.draft IS NOT NULL AND p.returned IS NULL THEN 'waiting' WHEN p.live IS NOT NULL THEN 'public' END FROM agent_profiles p WHERE p.user_id = u.id) AS profile
      FROM users u WHERE u.role ${kind === "agents" ? "=" : "<>"} 'agent'
      ORDER BY FIELD(u.status, 'pending', 'active', 'invited', 'unverified', 'suspended', 'rejected'), u.name LIMIT 1000`,
   );
@@ -104,13 +107,17 @@ export const saveLicence = (userId: number, country: string, region: string, num
      ON DUPLICATE KEY UPDATE checked_at = IF(number = VALUES(number), checked_at, NULL), checked_by = IF(number = VALUES(number), checked_by, NULL), number = VALUES(number)`,
     [userId, country, region, number],
   );
-export const removeLicence = (userId: number, id: number) => db().execute("DELETE FROM agent_licences WHERE id = ? AND user_id = ?", [id, userId]);
+export async function removeLicence(userId: number, id: number) {
+  await db().execute("DELETE FROM agent_licences WHERE id = ? AND user_id = ?", [id, userId]);
+  updateTag("agents");
+}
 /** Matches on the number the admin saw, so one changed a moment ago isn't passed by mistake. */
 export async function checkLicence(userId: number, id: number, number: string, checked: boolean, by: number) {
   const [result] = await db().execute<ResultSetHeader>(
     `UPDATE agent_licences SET checked_at = ${checked ? "UTC_TIMESTAMP()" : "NULL"}, checked_by = ? WHERE id = ? AND user_id = ? AND number = ?`,
     [checked ? by : null, id, userId, number],
   );
+  updateTag("agents");
   return result.affectedRows === 1;
 }
 

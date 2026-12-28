@@ -1,16 +1,17 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
+import { approveProfile, publishProfile, removeProfile, returnProfile } from "@/lib/agents";
 import { createToken, endAllSessions, requireUser } from "@/lib/auth";
 import { findSection, resetContent, saveContent } from "@/lib/content";
 import { cleanSection } from "@/lib/content-fields";
-import { isEmail, isName, statuses } from "@/lib/forms";
+import { isEmail, isName, isPhone, regions, statuses } from "@/lib/forms";
 import { appUrl, sendNote } from "@/lib/mail";
-import { can, roles, type UserStatus } from "@/lib/roles";
+import { can, roles, type Role, type UserStatus } from "@/lib/roles";
 import { addNote, assign, assignable, find, sendEmails, update } from "@/lib/submissions";
-import { assigneesFor, checkLicence, createUser, decide, findUser, licencesOf, setRole } from "@/lib/users";
+import { assigneesFor, checkLicence, createUser, decide, findUser, licencesOf, saveLicence, setRole } from "@/lib/users";
 import type { State } from "../action-form";
 
 const ok = (message: string): State => {
@@ -75,9 +76,17 @@ export async function addRequestNote(id: number, _: State, form: FormData): Prom
 
 /* ---------- People ---------- */
 
-async function sendInvite(user: { id: number; email: string; name: string }, from: string) {
-  const token = await createToken(user.id, "password", 72);
-  await sendNote(user.email, "Your Everora Life account", `${from} invited you to the Everora Life staff area. Choose a password to get started:`, `${appUrl()}/set-password?token=${token}`, "The link works for 3 days.");
+/** The admin gets the link too, so they can pass it on themselves when email isn't set up or doesn't arrive. */
+async function sendInvite(user: { id: number; email: string; role: Role }, from: string): Promise<State> {
+  const link = `${appUrl()}/set-password?token=${await createToken(user.id, "password", 72)}`;
+  const area = user.role === "agent" ? "as an agent" : "to the staff area";
+  try {
+    await sendNote(user.email, "Your Everora Life account", `${from} invited you to Everora Life ${area}. Choose a password to get started:`, link, "The link works for 3 days.");
+    return { ...ok(`Invitation sent to ${user.email}. You can also give them this link yourself. It works once, for 3 days.`)!, link };
+  } catch (error) {
+    console.error("Invitation failed:", (error as Error).message);
+    return { ...ok("The account is ready, but the email couldn't be sent. Give them this link yourself. It works once, for 3 days.")!, link };
+  }
 }
 
 export async function invite(_: State, form: FormData): Promise<State> {
@@ -90,26 +99,48 @@ export async function invite(_: State, form: FormData): Promise<State> {
   if (!role) return bad("Choose what they can do.");
   const id = await createUser({ email, name, role, status: "invited" });
   if (!id) return bad("That email address already has an account.");
-  try {
-    await sendInvite({ id, email, name }, admin.name);
-    return ok(`Invitation sent to ${email}.`);
-  } catch (error) {
-    console.error("Invitation failed:", (error as Error).message);
-    return ok("Account created, but the email failed. Open their page to send it again.");
-  }
+  return sendInvite({ id, email, role }, admin.name);
+}
+
+/** The admin vouches for this agent, so they are active as soon as they choose a password. */
+export async function addAgent(_: State, form: FormData): Promise<State> {
+  const admin = await requireUser("people");
+  const text = (name: string, max: number) => String(form.get(name) ?? "").trim().slice(0, max);
+  const name = text("name", 160).replace(/\s+/g, " ");
+  const email = text("email", 254).toLowerCase();
+  const phone = text("phone", 40);
+  const [country, region] = text("place", 80).split(":");
+  const number = text("number", 60);
+  if (!isName(name)) return bad("Enter their name.");
+  if (!isEmail(email)) return bad("Enter an email address like name@example.com.");
+  if (phone && !isPhone(phone)) return bad("Enter a phone number with area code.");
+  if (!regions[country]?.includes(region)) return bad("Choose where they're licensed.");
+  if (number.length < 3) return bad("Enter their licence number.");
+  const id = await createUser({ email, name, phone, role: "agent", status: "invited" });
+  if (!id) return bad("That email address already has an account. Look for it in People.");
+  await saveLicence(id, country, region, number);
+  if (form.get("checked") === "yes") for (const l of await licencesOf(id)) await checkLicence(id, l.id, l.number, true, admin.id);
+  return sendInvite({ id, email, role: "agent" }, admin.name);
+}
+
+export async function addLicenceFor(userId: number, _: State, form: FormData): Promise<State> {
+  await requireUser("licences");
+  const user = await person(userId);
+  const [country, region] = String(form.get("place") ?? "").split(":");
+  const number = String(form.get("number") ?? "").trim().slice(0, 60);
+  if (user?.role !== "agent") return bad("Agent not found.");
+  if (!regions[country]?.includes(region)) return bad("Choose where they're licensed.");
+  if (number.length < 3) return bad("Enter their licence number.");
+  await saveLicence(userId, country, region, number);
+  updateTag("agents");
+  return ok("Added. Mark it as checked once you've looked it up.");
 }
 
 export async function resendInvite(id: number): Promise<State> {
   const admin = await requireUser("people");
   const user = await person(id);
   if (user?.status !== "invited") return bad("This person has already joined.");
-  try {
-    await sendInvite(user, admin.name);
-    return ok("Invitation sent.");
-  } catch (error) {
-    console.error("Invitation failed:", (error as Error).message);
-    return bad("The email failed. Check the email settings on the server.");
-  }
+  return sendInvite(user, admin.name);
 }
 
 export async function changeRole(id: number, _: State, form: FormData): Promise<State> {
@@ -155,6 +186,44 @@ export async function decidePerson(id: number, choice: string): Promise<State> {
       ).catch((error: Error) => console.error("Decision email failed:", error.message)),
     );
   return ok(freed ? `Done. ${freed} open ${freed === 1 ? "request needs" : "requests need"} a new person.` : "Done.");
+}
+
+/* ---------- Agent profiles ---------- */
+
+const mailAgent = (email: string, subject: string, ...lines: string[]) =>
+  after(() => sendNote(email, subject, ...lines).catch((error: Error) => console.error("Profile email failed:", error.message)));
+
+export async function approveAgentProfile(id: number, version: string): Promise<State> {
+  const admin = await requireUser("people");
+  const user = await person(id);
+  if (user?.role !== "agent" || !(await approveProfile(id, String(version), admin.id))) return bad("The profile has changed. Refresh the page and look again.");
+  mailAgent(user.email, "Your profile is approved", "Clients can now read your profile on the website and ask for you by name.", `${appUrl()}/find-an-agent`);
+  return ok("Approved.");
+}
+
+export async function returnAgentProfile(id: number, version: string, _: State, form: FormData): Promise<State> {
+  await requireUser("people");
+  const user = await person(id);
+  const why = String(form.get("why") ?? "").trim().slice(0, 500);
+  if (!why) return bad("Tell them what to change.");
+  if (user?.role !== "agent" || !(await returnProfile(id, String(version), why))) return bad("The profile has changed. Refresh the page and look again.");
+  mailAgent(user.email, "Your profile needs a change", why, `Change it here: ${appUrl()}/portal/profile`);
+  return ok("Sent back.");
+}
+
+export async function saveAgentProfile(id: number, _: State, form: FormData): Promise<State> {
+  const admin = await requireUser("people");
+  const user = await person(id);
+  if (user?.role !== "agent") return bad("Agent not found.");
+  const problem = await publishProfile(id, form, admin.id);
+  return problem ? bad(problem) : ok("Saved.");
+}
+
+export async function removeAgentProfile(id: number): Promise<State> {
+  await requireUser("people");
+  if ((await person(id))?.role !== "agent") return bad("Agent not found.");
+  await removeProfile(id);
+  return ok("Taken down.");
 }
 
 /* ---------- Website text ---------- */

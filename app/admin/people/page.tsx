@@ -25,9 +25,14 @@ async function People() {
       <AdminBar user={user} current="/admin/people" />
       <main className="admin-main">
         <h1>People</h1>
-        <h2>Agents</h2>
+        <div className="admin-count">
+          <h2>Agents</h2>
+          <Link className="btn btn-ink" href="/admin/people/add">
+            Add an agent
+          </Link>
+        </div>
         {agents.length === 0 ? (
-          <p className="admin-card">No agents have signed up yet. They create their own account at /register.</p>
+          <p className="admin-card">No agents yet. Add them here, or send them to /register to create their own account.</p>
         ) : (
           <div className="table-wrap" tabIndex={0} role="region" aria-label="Agents">
             <table>
@@ -37,6 +42,7 @@ async function People() {
                   <th scope="col">Status</th>
                   <th scope="col">Open requests</th>
                   <th scope="col">Licences to check</th>
+                  <th scope="col">Profile</th>
                   <th scope="col">Last signed in</th>
                 </tr>
               </thead>
@@ -52,6 +58,7 @@ async function People() {
                     </td>
                     <td>{p.open}</td>
                     <td>{p.unchecked}</td>
+                    <td>{p.profile === "waiting" ? <span className="badge" data-status="pending">To check</span> : p.profile ? "Approved" : "None"}</td>
                     <td>{p.last_login_at ? when(p.last_login_at) : "Never"}</td>
                   </tr>
                 ))}

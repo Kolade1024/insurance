@@ -848,6 +848,64 @@ main:focus {
   scroll-margin-top: calc(var(--inset) + 12px);
 }
 
+/* ---------- Agents ---------- */
+
+.agents {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 10px;
+}
+#agents > h2 + p {
+  margin-bottom: 28px;
+}
+.agents-filter {
+  max-width: 340px;
+  margin-bottom: 24px;
+}
+.agent {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 26px;
+  border-radius: 32px;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+.agent > :is(img, .agent-initials) {
+  width: 128px;
+  height: 128px;
+  border-radius: 28px;
+  object-fit: cover;
+}
+.agent-initials {
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+  color: var(--gold-deep);
+  font: 400 44px/1 var(--font-marcellus), serif;
+}
+.agent h3 {
+  margin-top: 20px;
+  font: 400 26px/1.2 var(--font-marcellus), serif;
+}
+.agent > p {
+  margin-top: 8px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+.agent dl {
+  margin: 18px 0 24px;
+  line-height: 1.45;
+}
+.agent dt {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.agent > .btn {
+  margin-top: auto;
+}
+
 /* ---------- Privacy and terms ---------- */
 
 .prose {

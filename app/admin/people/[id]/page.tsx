@@ -1,13 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { profileOf } from "@/lib/agents";
 import { requireUser } from "@/lib/auth";
+import { getContent } from "@/lib/content";
 import { roleLabels, roleOptions } from "@/lib/roles";
 import { findUser, licencesOf } from "@/lib/users";
 import { ActionForm } from "../../../action-form";
-import { changeRole, resendInvite, setLicenceChecked } from "../../actions";
+import { AgentCard } from "../../../agent-card";
+import { PlaceField, TextField } from "../../../fields";
+import { ProfileForm } from "../../../profile-form";
+import { addLicenceFor, approveAgentProfile, changeRole, removeAgentProfile, resendInvite, returnAgentProfile, saveAgentProfile, setLicenceChecked } from "../../actions";
 import { Select } from "../../../pickers";
-import { AdminBar, UserBadge, when } from "../../parts";
+import { AdminBar, Registers, UserBadge, when } from "../../parts";
 import { Decisions } from "./decisions";
 
 export default function Page({ params }: PageProps<"/admin/people/[id]">) {
@@ -58,8 +63,7 @@ async function Person({ params }: Pick<PageProps<"/admin/people/[id]">, "params"
               <div className="admin-card">
                 <h2>Licences</h2>
                 <p>
-                  Look each one up on the regulator&apos;s register: <a href="https://www.ccir-ccrra.org/">Canada</a> or{" "}
-                  <a href="https://content.naic.org/state-insurance-departments">United States</a>. Check the name, the number and that it&apos;s active for life or health insurance.
+                  <Registers /> Check the name, the number and that it&apos;s active for life or health insurance.
                 </p>
                 {licences.map((l) => (
                   <div className="licence-row" key={`${l.id}-${l.number}`}>
@@ -80,8 +84,16 @@ async function Person({ params }: Pick<PageProps<"/admin/people/[id]">, "params"
                   </div>
                 ))}
                 {licences.length === 0 && <p>No licences added.</p>}
+                <details>
+                  <summary>Add or change a licence</summary>
+                  <ActionForm action={addLicenceFor.bind(null, p.id)} submit="Add licence" busy="Adding" className="admin-form" clear>
+                    <PlaceField label="Province or state" />
+                    <TextField name="number" label="Licence number" maxLength={60} />
+                  </ActionForm>
+                </details>
               </div>
             )}
+            {agent && <PublicProfile id={p.id} name={p.name} active={p.status === "active"} places={licences.filter((l) => l.checked_at)} />}
           </div>
           <div>
             <div className="admin-card">
@@ -117,5 +129,44 @@ async function Person({ params }: Pick<PageProps<"/admin/people/[id]">, "params"
         </div>
       </main>
     </>
+  );
+}
+
+async function PublicProfile({ id, name, active, places }: { id: number; name: string; active: boolean; places: { region: string }[] }) {
+  const [{ draft, version, sentAt, returned, live, liveAt }, { products }] = await Promise.all([profileOf(id), getContent()]);
+  const start = draft ?? live ?? { name, bio: "", languages: [], helps: [], photo: null };
+  return (
+    <div className="admin-card">
+      <h2>Public profile</h2>
+      {!draft && !live && <p>None yet. They can write one in their agent area, or you can add it here.</p>}
+      {draft && (
+        <>
+          <p>{returned ? `Sent back: ${returned}` : `Waiting for you since ${when(sentAt!)}`}</p>
+          <AgentCard agent={draft} products={products} places={places} />
+          {!returned && (
+            <>
+              <ActionForm action={approveAgentProfile.bind(null, id, version)} submit="Approve profile" busy="Approving" />
+              <ActionForm action={returnAgentProfile.bind(null, id, version)} submit="Send back" busy="Sending" look="outline" className="admin-form">
+                <TextField name="why" label="What should they change?" maxLength={500} />
+              </ActionForm>
+            </>
+          )}
+        </>
+      )}
+      {live && (
+        <>
+          <p>
+            {!active ? "Hidden because their account isn't active." : !places.length ? "Hidden until one of their licences is checked." : draft ? "Clients still see the earlier version below." : "On the website."}
+            <small>Approved {when(liveAt!)}</small>
+          </p>
+          <AgentCard agent={live} products={products} places={places} />
+          <ActionForm action={removeAgentProfile.bind(null, id)} submit="Take down" busy="Removing" look="outline" />
+        </>
+      )}
+      <details>
+        <summary>{draft || live ? "Edit it yourself" : "Add a profile"}</summary>
+        <ProfileForm key={JSON.stringify(start)} action={saveAgentProfile.bind(null, id)} submit="Save and approve" agree="They've agreed to show this on the public website." start={start} products={products} />
+      </details>
+    </div>
   );
 }

@@ -27,6 +27,7 @@ export function AdminBar({ user, current }: { user: User; current: string }) {
     can(user.role, "content") && { href: "/admin/content", label: "Website text" },
     can(user.role, "portal") && { href: "/portal", label: "My requests" },
     can(user.role, "portal") && { href: "/portal/licences", label: "My licences" },
+    can(user.role, "portal") && { href: "/portal/profile", label: "My profile" },
   ].filter((l) => l !== false);
   return (
     <header className="admin-bar">
@@ -48,6 +49,13 @@ export function AdminBar({ user, current }: { user: User; current: string }) {
     </header>
   );
 }
+
+/** Where an agent's licence is looked up. */
+export const Registers = () => (
+  <>
+    Look it up on the regulator&apos;s register: <a href="https://www.ccir-ccrra.org/">Canada</a> or <a href="https://content.naic.org/state-insurance-departments">United States</a>.
+  </>
+);
 
 /** What the person sent. The CV link shows only where the page passes one. */
 export function Details({ request: r, cvHref }: { request: Submission; cvHref?: string }) {

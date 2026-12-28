@@ -147,7 +147,7 @@ export async function choosePassword(token: string, _: State, form: FormData): P
     await setPassword(user.id, hash);
     // Opening the emailed link also proves the address.
     await markVerified(user.id);
-    return { ok: true, message: user.role === "agent" && user.status !== "active" ? "Password saved. We'll email you when your account is approved." : "Password saved. You can sign in now." };
+    return { ok: true, message: ["unverified", "pending"].includes(user.status) ? "Password saved. We'll email you when your account is approved." : "Password saved. You can sign in now." };
   } catch (error) {
     return unavailable(error);
   }

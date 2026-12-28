@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { countries, CV_MAX_BYTES, forms, regions, type Field, type Kind, type LiveOptions } from "@/lib/forms";
+import { helpsIn, type PublicAgent } from "@/lib/profiles";
 import { isLive } from "@/lib/site";
 import { submitForm, type FormResult } from "./actions";
 import { brand, telHref } from "./content";
@@ -80,7 +81,7 @@ function Input({ field, error, preset }: { field: Field; error?: string; preset?
   );
 }
 
-function Where({ errors }: { errors: Errors }) {
+function Where({ errors, onPlace }: { errors: Errors; onPlace?: (country: string, region: string) => void }) {
   const [country, setCountry] = useState("");
   const regionLabel = country === "US" ? "State" : country === "CA" ? "Province or territory" : "Province or state";
   return (
@@ -92,7 +93,10 @@ function Where({ errors }: { errors: Errors }) {
           name="country"
           required
           value={country}
-          onChange={setCountry}
+          onChange={(c) => {
+            setCountry(c);
+            onPlace?.(c, "");
+          }}
           options={countries}
           aria-invalid={errors.country ? true : undefined}
           aria-describedby={errors.country ? "country-note" : undefined}
@@ -107,6 +111,7 @@ function Where({ errors }: { errors: Errors }) {
           name="region"
           required
           disabled={!country}
+          onChange={(r) => onPlace?.(country, r)}
           empty={country ? undefined : "Choose a country first"}
           options={(regions[country] ?? []).map((r) => ({ value: r, label: r }))}
           aria-invalid={errors.region ? true : undefined}
@@ -115,6 +120,37 @@ function Where({ errors }: { errors: Errors }) {
         <Note field="region" error={errors.region} />
       </div>
     </>
+  );
+}
+
+type Choice = { agents: PublicAgent[]; agent: string; setAgent: (id: string) => void };
+
+/** Before a place is chosen everyone is listed. After that, only agents licensed there. */
+function PreferredAgent({ agents, agent, setAgent, country, region, error }: Choice & { country: string; region: string; error?: string }) {
+  const listed = region ? helpsIn(agents, country, region) : agents;
+  const chosen = agents.find((a) => String(a.id) === agent);
+  const away = chosen && !listed.includes(chosen);
+  const hint = away
+    ? `${chosen.name} isn't licensed in ${region}. Choose someone else, or we'll find an agent for you.`
+    : region && !listed.length
+      ? `None of the agents above is licensed in ${region} yet. Send this and we'll look for one.`
+      : undefined;
+  return (
+    <div className="field">
+      <label htmlFor="agent">
+        Preferred agent<small> (optional)</small>
+      </label>
+      <Select
+        id="agent"
+        name="agent"
+        value={away ? "" : agent}
+        onChange={setAgent}
+        options={[{ value: "", label: "No preference" }, ...listed.map((a) => ({ value: String(a.id), label: a.name }))]}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error || hint ? "agent-note" : undefined}
+      />
+      <Note field="agent" error={error} hint={hint} />
+    </div>
   );
 }
 
@@ -130,6 +166,7 @@ export function EnquiryForm({
   preset,
   live = {},
   phone,
+  choice,
 }: {
   kind: Kind;
   aboutTitle: string;
@@ -140,7 +177,10 @@ export function EnquiryForm({
   live?: LiveOptions;
   /** Shown if sending fails. */
   phone?: string;
+  /** Agents the client can ask for. Where they live is then asked first, because it decides who can help. */
+  choice?: Choice;
 }) {
+  const [place, setPlace] = useState({ country: "", region: "" });
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<FormResult | null>(null);
   const busy = useRef(false);
@@ -197,6 +237,7 @@ export function EnquiryForm({
           onClick={() => {
             begin();
             setResult(null);
+            setPlace({ country: "", region: "" });
           }}
         >
           Send another
@@ -219,7 +260,9 @@ export function EnquiryForm({
         <section>
           <h2>{aboutTitle}</h2>
           <div className="fields">
-            {form.about.map((f) => (
+            {choice && <Where errors={errors} onPlace={(country, region) => setPlace({ country, region })} />}
+            {choice && choice.agents.length > 0 && <PreferredAgent {...choice} {...place} error={errors.agent} />}
+            {form.about.filter((f) => f.name !== "agent").map((f) => (
               <Input key={f.name} field={{ ...f, options: live[f.name] ?? f.options }} error={errors[f.name]} preset={f.name === "products" ? preset : undefined} />
             ))}
           </div>
@@ -230,7 +273,7 @@ export function EnquiryForm({
             {form.contact.map((f) => (
               <Input key={f.name} field={f} error={errors[f.name]} />
             ))}
-            <Where errors={errors} />
+            {!choice && <Where errors={errors} />}
           </div>
           <input className="trap" name="company_site" tabIndex={-1} autoComplete="off" aria-hidden="true" />
           <div className="consent">

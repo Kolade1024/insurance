@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { publicAgents } from "@/lib/agents";
 import { getContent } from "@/lib/content";
 import { brand } from "../content";
 import { Icon } from "../icons";
@@ -19,7 +20,7 @@ const promises = [
 ];
 
 export default async function Page() {
-  const content = await getContent();
+  const [content, agents] = await Promise.all([getContent(), publicAgents()]);
   return (
     <Shell
       look="film"
@@ -51,6 +52,17 @@ export default async function Page() {
           <Paragraphs text={content.company.team} need="TEAM NAMES AND ROLES REQUIRED" />
         </div>
       </section>
+      {agents.length > 0 && (
+        <section className="block split">
+          <h2>Our agents</h2>
+          <div className="stack">
+            <p>Read about the agents you can ask for, the languages they speak and where they&apos;re licensed.</p>
+            <Link className="btn btn-ink" href="/find-an-agent">
+              Meet our agents <Icon name="arrowRight" />
+            </Link>
+          </div>
+        </section>
+      )}
       <section className="block split">
         <h2>Check who you&apos;re dealing with</h2>
         <div className="stack">

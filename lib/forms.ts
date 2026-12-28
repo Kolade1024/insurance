@@ -83,6 +83,8 @@ export const forms: Record<Kind, { submit: string; about: Field[]; contact: Fiel
     submit: "Request an agent",
     done: "We'll look for an agent licensed where you live and put you in touch.",
     about: [
+      // Only agents with a public profile can be chosen. The page and the server fill in who that is.
+      { name: "agent", label: "Preferred agent", type: "select", options: [] },
       { name: "postal", label: "Postal or ZIP code", type: "text", required: true, autoComplete: "postal-code" },
       { name: "language", label: "Preferred language", type: "select", options: languages },
       { name: "products", label: "What do you need help with?", type: "checks", options: [...productOptions, { value: "not-sure", label: "Not sure yet" }] },

@@ -5,8 +5,8 @@ Website for Everora Life, a trading name of Everora Financial Group Inc. Built w
 - Eleven public pages, including one page per insurance product
 - Five forms: quote, contact, agent request, job application and agent interest
 - A staff area at `/admin`: requests, assigning agents, people and website text
-- An agent area at `/portal`: the requests assigned to that agent, and their licences
-- Staff and agents sign in at `/login`. Agents create an account at `/register`
+- An agent area at `/portal`: the requests assigned to that agent, their licences and their public profile
+- Staff and agents sign in at `/login`. An admin adds agents, or they create an account at `/register`
 
 `requirements.md` holds the scope and the details still needed from the client.
 
@@ -67,9 +67,11 @@ Right after an upload, a page can show the starting text for its first visitor. 
 | Editor | Website text, but not company licences |
 | Agent | Only the requests assigned to them |
 
-- **Add staff:** `/admin` > People > Invite. They get an email to choose a password.
+- **Add staff:** `/admin` > People > Invite. They get an email to choose a password. The page also shows the link, so you can send it yourself if email isn't set up.
+- **Add an agent:** `/admin` > People > Add an agent. They choose a password from the link, with no further approval. They can be given requests once a licence is checked.
 - **Approve an agent:** they register and confirm their email. Check their licence on the regulator's register, mark it as checked, then approve them.
-- **Assign a request:** open it and choose a person. Only agents with a checked licence in that province or state are listed.
+- **Show an agent on the website:** they write a profile in their agent area and you approve it in People, or you write it there with their agreement. It shows on Find an agent while their account is active and a licence is checked. Clients can then ask for them by name.
+- **Assign a request:** open it and choose a person. Only agents with a checked licence in that province or state are listed. An agent the client asked for is already filled in.
 - **Someone leaves:** open them in People and choose Suspend. They are signed out at once and their open requests go back to the office.
 
 ## Put it on Spaceship (cPanel)
@@ -78,18 +80,18 @@ These steps haven't been tried on a real Spaceship account yet. Test them in the
 
 1. On your computer, set `SITE_MODE=test` in `.env.local` and run `npm run package`.
 2. In cPanel, create a MySQL database and user. Import `deploy/schema.sql` with phpMyAdmin.
-3. Create a mailbox for the site to send from.
-4. Create a private folder for CVs in your home folder, **outside** `public_html`, for example `/home/USER/everora-cvs`.
+3. Set up a mailbox for the site to send from. Spaceship's hosting plan doesn't include one: use Spacemail, which is a separate plan, or another email service. The site works without it, but sends no emails until the `SMTP_` settings are filled in.
+4. Create a private folder for CVs and agent photos in your home folder, **outside** `public_html`, for example `/home/USER/everora-cvs`.
 5. Create a folder outside `public_html`, for example `/home/USER/everora`. Upload `deploy.tar.gz` there with File Manager and extract it.
 6. In **Setup Node.js App**, choose Node 22 or later, production mode, that folder as the application root and `app.js` as the startup file.
 7. Add every variable from `.env.example` there, except `SITE_MODE`, which is already built in. Run `npm run admin:password` for a new admin password and session secret. `PUBLIC_URL` is the site's real address, because emailed links use it.
    Also add `NODE_OPTIONS` with the value `--max-old-space-size=200 --max-semi-space-size=4`. It kept the site near 240 MB of memory in tests, against 420 MB without it. The plan allows 512 MB.
 8. Turn on SSL for the domain, then restart the app.
 9. Sign in at `/login`, open your name in the menu and choose a new password. Then invite the client.
-10. Send each form once and check the emails arrive, including at Gmail and Outlook addresses. Check SPF, DKIM and DMARC in cPanel > Email Deliverability.
+10. Send each form once and check the emails arrive, including at Gmail and Outlook addresses. Check that the domain has the SPF, DKIM and DMARC records your email service asks for.
 11. Ask Spaceship how many emails you may send per hour.
 
-To update the site, run `npm run package` again, upload the new `deploy.tar.gz`, delete the old `site` folder, extract and restart. Requests, accounts, website text and CVs live outside it, so they are kept.
+To update the site, run `npm run package` again, upload the new `deploy.tar.gz`, delete the old `site` folder, extract, import `schema.sql` in phpMyAdmin again and restart. Importing it again only adds missing tables. Requests, accounts, website text, CVs and photos live outside it, so they are kept.
 
 ## Go live
 

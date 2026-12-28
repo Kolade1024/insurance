@@ -25,6 +25,9 @@ async function Request({ params }: Pick<PageProps<"/admin/[id]">, "params">) {
   if (!r) notFound();
   const canAssign = assignable.includes(r.kind);
   const [events, people] = await Promise.all([eventsOf(r.id), canAssign ? assigneesFor(r.country, r.region) : []]);
+  // Chosen in advance, so the office only has to confirm.
+  const asked = people.find((p) => String(p.id) === r.answers.agentId);
+  const start = r.assigned_to ?? asked?.id;
   const agents = people.filter((p) => p.role === "agent");
   const office = people.filter((p) => p.role !== "agent");
 
@@ -62,6 +65,11 @@ async function Request({ params }: Pick<PageProps<"/admin/[id]">, "params">) {
             {canAssign && (
               <div className="admin-card">
                 <h2>Assigned to</h2>
+                {r.answers.agentId != null && (
+                  <p>
+                    Asked for {String(r.answers.agent)}.{!asked && " They can't take requests from there any more."}
+                  </p>
+                )}
                 <p>{r.assignee ? `${r.assignee}, since ${when(r.assigned_at!)}` : "Nobody yet"}</p>
                 <ActionForm action={assignRequest.bind(null, r.id)} submit="Assign" busy="Assigning" className="admin-form">
                   <div className="field">
@@ -70,7 +78,7 @@ async function Request({ params }: Pick<PageProps<"/admin/[id]">, "params">) {
                       id="assignee"
                       name="assignee"
                       key={r.assigned_to}
-                      defaultValue={people.some((p) => p.id === r.assigned_to) ? String(r.assigned_to) : ""}
+                      defaultValue={people.some((p) => p.id === start) ? String(start) : ""}
                       aria-describedby="assignee-note"
                       options={[
                         { value: "", label: "Nobody" },

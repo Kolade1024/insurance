@@ -283,3 +283,63 @@
 .portal-cards a > span:last-child {
   grid-column: 1 / -1;
 }
+
+/* ---------- Agent profiles ---------- */
+.admin-card .agent {
+  height: auto;
+  border: 1px solid #e9dfca;
+  border-radius: 24px;
+}
+.admin-card .agent dl {
+  margin-bottom: 0;
+}
+.admin-card summary {
+  padding: 10px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+.admin-card details[open] > summary {
+  margin-bottom: 14px;
+}
+.photo-field {
+  justify-items: start;
+}
+.photo-field img {
+  display: block;
+  margin-bottom: 12px;
+  border-radius: 24px;
+  object-fit: cover;
+}
+.photo-field .btn {
+  margin-top: 10px;
+}
+.copy-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.copy-link input {
+  flex: 1 1 220px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid rgb(20 16 11 / 0.28);
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+.photo-field input[hidden] {
+  display: none;
+}
+.admin :is(label, legend) small {
+  display: inline;
+}
+.admin .choices span {
+  background: var(--paper);
+}
+.admin .choices :checked + span {
+  background: var(--ink);
+}

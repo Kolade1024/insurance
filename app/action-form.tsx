@@ -1,8 +1,9 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, type FormEvent, type ReactNode } from "react";
+import { CopyLink } from "./copy-link";
 
-export type State = { ok: boolean; message: string } | null;
+export type State = { ok: boolean; message: string; /** Shown with a button to copy it. */ link?: string } | null;
 
 /** A form that keeps what was typed when something is wrong, and shows the result under the button. */
 export function ActionForm({
@@ -33,9 +34,12 @@ export function ActionForm({
   }, [state, clear]);
 
   const message = (
-    <p role="status" className="admin-message" data-ok={state?.ok}>
-      {pending ? "" : state?.message}
-    </p>
+    <>
+      <p role="status" className="admin-message" data-ok={state?.ok}>
+        {pending ? "" : state?.message}
+      </p>
+      {state?.link && !pending && <CopyLink key={state.link} link={state.link} />}
+    </>
   );
   if (state?.ok && closeWhenDone) return message;
   return (

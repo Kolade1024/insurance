@@ -1,5 +1,5 @@
 import { allowed } from "@/lib/auth";
-import { readCv } from "@/lib/cv";
+import { readUpload } from "@/lib/uploads";
 import { find } from "@/lib/submissions";
 
 export async function GET(_: Request, { params }: RouteContext<"/admin/cv/[id]">) {
@@ -9,7 +9,7 @@ export async function GET(_: Request, { params }: RouteContext<"/admin/cv/[id]">
   if (!row?.cv_file) return new Response("Not found", { status: 404 });
   try {
     // Always a download, never shown in the browser under this site's address.
-    return new Response(new Uint8Array(await readCv(row.cv_file)), {
+    return new Response(new Uint8Array(await readUpload(row.cv_file)), {
       headers: {
         "Content-Type": "application/octet-stream",
         "Content-Disposition": `attachment; filename="${row.reference}-cv.${row.cv_type}"`,

@@ -105,3 +105,14 @@ CREATE TABLE IF NOT EXISTS content (
   updated_at DATETIME NOT NULL,
   updated_by INT UNSIGNED NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- What an agent wants clients to see. `draft` waits for an admin. `live` is the approved copy on the website.
+CREATE TABLE IF NOT EXISTS agent_profiles (
+  user_id INT UNSIGNED NOT NULL PRIMARY KEY,
+  draft LONGTEXT NULL,
+  sent_at DATETIME NULL,
+  returned VARCHAR(500) NULL,
+  live LONGTEXT NULL,
+  live_at DATETIME NULL,
+  live_by INT UNSIGNED NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -16,7 +16,7 @@ export default async function Page() {
           <Needed>DRAFT FOR LEGAL REVIEW BEFORE LAUNCH</Needed>
         </p>
         <h2>What we collect</h2>
-        <p>We collect what you enter in a form: your name, email address, phone number, province or state, and your answers. Job applicants also send a CV. Agents who open an account give us their licence numbers.</p>
+        <p>We collect what you enter in a form: your name, email address, phone number, province or state, and your answers. Job applicants also send a CV. Agents who have an account give us their licence numbers.</p>
         <p>Please don&apos;t send medical details, Social Insurance or Social Security numbers, or bank details through this website.</p>
         <h2>How we use it</h2>
         <p>We use it to answer your request, connect you with an agent or consider your application. We don&apos;t sell it.</p>
@@ -25,6 +25,8 @@ export default async function Page() {
         <p>
           <Needed>LIST OF SERVICE PROVIDERS AND STORAGE LOCATIONS REQUIRED</Needed>
         </p>
+        <h2>Agent profiles</h2>
+        <p>Agents can choose to show their name, photo, introduction, languages and the places where they&apos;re licensed on this website. They can take this down at any time, which deletes the photo.</p>
         <h2>How long we keep it</h2>
         <p>
           <Needed>RETENTION PERIOD FOR REQUESTS AND CVS REQUIRED</Needed>
