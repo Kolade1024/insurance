@@ -11,7 +11,7 @@ export type ContentField = {
   name: string;
   label: string;
   /** line: one line. text: paragraphs. lines: one entry per line. choice: a menu. list: repeated groups. */
-  type: "line" | "text" | "lines" | "choice" | "list";
+  type: "line" | "date" | "text" | "lines" | "choice" | "list";
   hint?: string;
   options?: Record<string, string>;
   fields?: ContentField[];
@@ -54,7 +54,7 @@ export const sections: Section[] = [
     hint: "Add a licence only after you've found it on the regulator's own register.",
     fields: [{
       name: "licences", label: "Licences", type: "list", item: "licence",
-      fields: [must(line("region", "Province or state")), must(line("holder", "Licence holder")), must(line("number", "Licence number")), must(line("regulator", "Regulator")), must(line("checkedOn", "Date you checked the register", "Like 2027-01-15."))],
+      fields: [must(line("region", "Province or state")), must(line("holder", "Licence holder")), must(line("number", "Licence number")), must(line("regulator", "Regulator")), must({ name: "checkedOn", label: "Date you checked the register", type: "date" })],
     }],
     defaults: { licences: [] },
   },
@@ -125,7 +125,7 @@ export function cleanSection(section: Section, input: unknown): { value: Value; 
   }
   if (section.id === "contact" && value.email && !/^\S+@\S+\.\S+$/.test(String(value.email))) error ??= "Enter an email address like name@example.com.";
   if (section.id === "licences")
-    for (const l of value.licences as Item[]) if (!/^\d{4}-\d{2}-\d{2}$/.test(l.checkedOn) || Number.isNaN(Date.parse(l.checkedOn)) || Date.parse(l.checkedOn) > Date.now()) error ??= "Enter the date you checked each licence, like 2027-01-15.";
+    for (const l of value.licences as Item[]) if (!/^\d{4}-\d{2}-\d{2}$/.test(l.checkedOn) || Number.isNaN(Date.parse(l.checkedOn)) || Date.parse(l.checkedOn) > Date.now()) error ??= "Choose the date you checked each licence.";
   return { value, error };
 }
 

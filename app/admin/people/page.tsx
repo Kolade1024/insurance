@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
-import { roleHelp, roleLabels } from "@/lib/roles";
+import { roleLabels, roleOptions } from "@/lib/roles";
 import { listPeople } from "@/lib/users";
 import { ActionForm } from "../../action-form";
 import { TextField } from "../../fields";
 import { invite } from "../actions";
+import { Select } from "../../pickers";
 import { AdminBar, UserBadge, when } from "../parts";
 
 export default function Page() {
@@ -88,19 +89,12 @@ async function People() {
         </div>
         <div className="admin-card">
           <h2>Invite someone to your team</h2>
-          <p>Staff handle requests and CVs. Editors change website text. Admins can do both, and manage people and licences.</p>
           <ActionForm action={invite} submit="Send invitation" busy="Sending" className="admin-form admin-form-wide" clear>
             <TextField name="name" label="Full name" />
             <TextField name="email" label="Email" type="email" />
             <div className="field">
               <label htmlFor="role">Role</label>
-              <select id="role" name="role" required defaultValue="staff">
-                {Object.keys(roleHelp).map((role) => (
-                  <option key={role} value={role}>
-                    {roleLabels[role as keyof typeof roleHelp]}
-                  </option>
-                ))}
-              </select>
+              <Select id="role" name="role" required defaultValue="staff" options={roleOptions} />
             </div>
           </ActionForm>
         </div>

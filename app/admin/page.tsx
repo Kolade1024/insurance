@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { kindLabels, kinds, statuses, statusLabels } from "@/lib/forms";
 import { list, PAGE_SIZE, readFilters } from "@/lib/submissions";
 import { everyoneAssignable } from "@/lib/users";
+import { DatePicker, Select } from "../pickers";
 import { AdminBar, Badge, when } from "./parts";
 
 export default function Page({ searchParams }: PageProps<"/admin">) {
@@ -37,45 +38,28 @@ async function Requests({ searchParams }: Pick<PageProps<"/admin">, "searchParam
           </div>
           <div className="field">
             <label htmlFor="kind">Form</label>
-            <select id="kind" name="kind" defaultValue={filters.kind ?? ""}>
-              <option value="">All forms</option>
-              {kinds.map((k) => (
-                <option key={k} value={k}>
-                  {kindLabels[k]}
-                </option>
-              ))}
-            </select>
+            <Select id="kind" name="kind" defaultValue={filters.kind} options={[{ value: "", label: "All forms" }, ...kinds.map((k) => ({ value: k, label: kindLabels[k] }))]} />
           </div>
           <div className="field">
             <label htmlFor="status">Status</label>
-            <select id="status" name="status" defaultValue={filters.status ?? ""}>
-              <option value="">Any status</option>
-              {statuses.map((s) => (
-                <option key={s} value={s}>
-                  {statusLabels[s]}
-                </option>
-              ))}
-            </select>
+            <Select id="status" name="status" defaultValue={filters.status} options={[{ value: "", label: "Any status" }, ...statuses.map((s) => ({ value: s, label: statusLabels[s] }))]} />
           </div>
           <div className="field">
             <label htmlFor="owner">Assigned to</label>
-            <select id="owner" name="owner" defaultValue={filters.owner ?? ""}>
-              <option value="">Anyone</option>
-              <option value="none">Nobody yet</option>
-              {people.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+            <Select
+              id="owner"
+              name="owner"
+              defaultValue={filters.owner}
+              options={[{ value: "", label: "Anyone" }, { value: "none", label: "Nobody yet" }, ...people.map((p) => ({ value: String(p.id), label: p.name }))]}
+            />
           </div>
           <div className="field">
             <label htmlFor="from">From</label>
-            <input id="from" name="from" type="date" defaultValue={filters.from} />
+            <DatePicker id="from" name="from" defaultValue={filters.from} empty="Any date" />
           </div>
           <div className="field">
             <label htmlFor="to">To</label>
-            <input id="to" name="to" type="date" defaultValue={filters.to} />
+            <DatePicker id="to" name="to" defaultValue={filters.to} empty="Any date" />
           </div>
           <button className="btn btn-ink">Filter</button>
         </form>

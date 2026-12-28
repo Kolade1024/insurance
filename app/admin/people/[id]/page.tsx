@@ -2,10 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
-import { roleHelp, roleLabels } from "@/lib/roles";
+import { roleLabels, roleOptions } from "@/lib/roles";
 import { findUser, licencesOf } from "@/lib/users";
 import { ActionForm } from "../../../action-form";
 import { changeRole, resendInvite, setLicenceChecked } from "../../actions";
+import { Select } from "../../../pickers";
 import { AdminBar, UserBadge, when } from "../../parts";
 import { Decisions } from "./decisions";
 
@@ -107,13 +108,7 @@ async function Person({ params }: Pick<PageProps<"/admin/people/[id]">, "params"
                 <ActionForm action={changeRole.bind(null, p.id)} submit="Save" busy="Saving" className="admin-form">
                   <div className="field">
                     <label htmlFor="role">Role</label>
-                    <select id="role" name="role" key={p.role} defaultValue={p.role}>
-                      {Object.entries(roleHelp).map(([role, help]) => (
-                        <option key={role} value={role}>
-                          {roleLabels[role as keyof typeof roleHelp]}: {help}
-                        </option>
-                      ))}
-                    </select>
+                    <Select id="role" name="role" key={p.role} defaultValue={p.role} options={roleOptions} />
                   </div>
                 </ActionForm>
               </div>

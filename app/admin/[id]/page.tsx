@@ -7,6 +7,7 @@ import { assignable, eventsOf, find } from "@/lib/submissions";
 import { assigneesFor } from "@/lib/users";
 import { ActionForm } from "../../action-form";
 import { addRequestNote, assignRequest, resendEmails, updateSubmission } from "../actions";
+import { Select } from "../../pickers";
 import { AdminBar, Badge, Details, History, when } from "../parts";
 
 export default function Page({ params }: PageProps<"/admin/[id]">) {
@@ -65,25 +66,18 @@ async function Request({ params }: Pick<PageProps<"/admin/[id]">, "params">) {
                 <ActionForm action={assignRequest.bind(null, r.id)} submit="Assign" busy="Assigning" className="admin-form">
                   <div className="field">
                     <label htmlFor="assignee">Person</label>
-                    <select id="assignee" name="assignee" key={r.assigned_to} defaultValue={people.some((p) => p.id === r.assigned_to) ? r.assigned_to! : ""} aria-describedby="assignee-note">
-                      <option value="">Nobody</option>
-                      {agents.length > 0 && (
-                        <optgroup label={`Agents licensed in ${r.region}`}>
-                          {agents.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.name}
-                            </option>
-                          ))}
-                        </optgroup>
-                      )}
-                      <optgroup label="Office">
-                        {office.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name}
-                          </option>
-                        ))}
-                      </optgroup>
-                    </select>
+                    <Select
+                      id="assignee"
+                      name="assignee"
+                      key={r.assigned_to}
+                      defaultValue={people.some((p) => p.id === r.assigned_to) ? String(r.assigned_to) : ""}
+                      aria-describedby="assignee-note"
+                      options={[
+                        { value: "", label: "Nobody" },
+                        ...agents.map((p) => ({ value: String(p.id), label: p.name, group: `Agents licensed in ${r.region}` })),
+                        ...office.map((p) => ({ value: String(p.id), label: p.name, group: "Office" })),
+                      ]}
+                    />
                     <p className="note" id="assignee-note">
                       {agents.length ? "Only agents with a checked licence here are listed." : `No approved agent has a checked licence in ${r.region}.`}
                     </p>
@@ -96,13 +90,7 @@ async function Request({ params }: Pick<PageProps<"/admin/[id]">, "params">) {
               <ActionForm action={updateSubmission.bind(null, r.id)} submit="Save" busy="Saving" className="admin-form">
                 <div className="field">
                   <label htmlFor="status">Status</label>
-                  <select id="status" name="status" key={r.status} defaultValue={r.status}>
-                    {statuses.map((s) => (
-                      <option key={s} value={s}>
-                        {statusLabels[s]}
-                      </option>
-                    ))}
-                  </select>
+                  <Select id="status" name="status" key={r.status} defaultValue={r.status} options={statuses.map((s) => ({ value: s, label: statusLabels[s] }))} />
                 </div>
                 <div className="field">
                   <label htmlFor="note">Private staff note</label>

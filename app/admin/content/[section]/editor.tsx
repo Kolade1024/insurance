@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import type { State } from "../../../action-form";
 import type { ContentField, Item, Value } from "@/lib/content-fields";
+import { DatePicker, Select } from "../../../pickers";
 import { saveSection } from "../../actions";
 
 type Row = Item & { _key: string };
@@ -13,13 +14,9 @@ function Box({ id, field, value, onChange }: { id: string; field: ContentField; 
     <div className="field">
       <label htmlFor={id}>{field.label}</label>
       {field.type === "choice" ? (
-        <select {...shared} onChange={(e) => onChange(e.target.value)}>
-          {Object.entries(field.options!).map(([v, label]) => (
-            <option key={v} value={v}>
-              {label}
-            </option>
-          ))}
-        </select>
+        <Select {...shared} onChange={onChange} options={Object.entries(field.options!).map(([v, label]) => ({ value: v, label }))} />
+      ) : field.type === "date" ? (
+        <DatePicker {...shared} onChange={onChange} noFuture />
       ) : field.type === "line" ? (
         <input {...shared} maxLength={300} onChange={(e) => onChange(e.target.value)} />
       ) : (

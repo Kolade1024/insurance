@@ -8,6 +8,7 @@ import { isLive } from "@/lib/site";
 import { submitForm, type FormResult } from "./actions";
 import { brand, telHref } from "./content";
 import { Icon, type IconName } from "./icons";
+import { Select } from "./pickers";
 import { products } from "./products";
 import { Steps } from "./steps";
 
@@ -68,14 +69,7 @@ function Input({ field, error, preset }: { field: Field; error?: string; preset?
       {type === "area" ? (
         <textarea rows={5} maxLength={3000} {...shared} />
       ) : type === "select" ? (
-        <select defaultValue="" {...shared}>
-          <option value="">Choose</option>
-          {options!.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+        <Select {...shared} options={options!} />
       ) : type === "file" ? (
         <input type="file" accept=".pdf,.doc,.docx" {...shared} />
       ) : (
@@ -93,42 +87,31 @@ function Where({ errors }: { errors: Errors }) {
     <>
       <div className="field">
         <label htmlFor="country">Country</label>
-        <select
+        <Select
           id="country"
           name="country"
           required
-          autoComplete="country"
           value={country}
-          onChange={(e) => setCountry(e.target.value)}
+          onChange={setCountry}
+          options={countries}
           aria-invalid={errors.country ? true : undefined}
           aria-describedby={errors.country ? "country-note" : undefined}
-        >
-          <option value="">Choose</option>
-          {countries.map((c) => (
-            <option key={c.value} value={c.value}>
-              {c.label}
-            </option>
-          ))}
-        </select>
+        />
         <Note field="country" error={errors.country} />
       </div>
       <div className="field">
         <label htmlFor="region">{regionLabel}</label>
-        <select
+        <Select
           key={country}
           id="region"
           name="region"
           required
-          defaultValue=""
           disabled={!country}
+          empty={country ? undefined : "Choose a country first"}
+          options={(regions[country] ?? []).map((r) => ({ value: r, label: r }))}
           aria-invalid={errors.region ? true : undefined}
           aria-describedby={errors.region ? "region-note" : undefined}
-        >
-          <option value="">{country ? "Choose" : "Choose a country first"}</option>
-          {(regions[country] ?? []).map((r) => (
-            <option key={r}>{r}</option>
-          ))}
-        </select>
+        />
         <Note field="region" error={errors.region} />
       </div>
     </>

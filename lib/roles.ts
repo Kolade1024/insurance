@@ -10,6 +10,8 @@ export const roleHelp: Record<Exclude<Role, "agent">, string> = {
   editor: "Website text only",
 };
 
+export const roleOptions = Object.entries(roleHelp).map(([value, help]) => ({ value, label: roleLabels[value as Role], help }));
+
 const granted: Record<Role, Permission[]> = {
   admin: ["requests", "people", "content", "licences"],
   staff: ["requests"],

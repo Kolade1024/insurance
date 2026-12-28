@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { kindLabels, statusLabels } from "@/lib/forms";
 import { eventsOf, findForAgent } from "@/lib/submissions";
 import { ActionForm } from "../../action-form";
+import { Select } from "../../pickers";
 import { AdminBar, Badge, Details, History } from "../../admin/parts";
 import { updateMine } from "../actions";
 
@@ -43,13 +44,7 @@ async function Request({ params }: Pick<PageProps<"/portal/[id]">, "params">) {
               <ActionForm action={updateMine.bind(null, r.id)} submit="Save" busy="Saving" className="admin-form">
                 <div className="field">
                   <label htmlFor="status">Status</label>
-                  <select id="status" name="status" key={r.status} defaultValue={r.status}>
-                    {(["new", "in-progress", "done"] as const).map((s) => (
-                      <option key={s} value={s}>
-                        {statusLabels[s]}
-                      </option>
-                    ))}
-                  </select>
+                  <Select id="status" name="status" key={r.status} defaultValue={r.status} options={(["new", "in-progress", "done"] as const).map((s) => ({ value: s, label: statusLabels[s] }))} />
                 </div>
                 <div className="field">
                   <label htmlFor="note">
