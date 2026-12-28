@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { NotchShape } from "./chrome";
-import { brand, licences, nav, telHref } from "./content";
+import type { SiteContent } from "@/lib/content-fields";
+import { brand, telHref, type NavGroup } from "./content";
 import { Icon } from "./icons";
 import { Mark } from "./logo";
 import { Needed } from "./needed";
 
-export function Footer() {
+export function Footer({ content, menu }: { content: SiteContent; menu: NavGroup[] }) {
+  const { phone, email, address } = content.contact;
   return (
     <footer className="foot">
       <div className="foot-top">
@@ -21,7 +23,7 @@ export function Footer() {
       </div>
 
       <div className="foot-links">
-        {nav.map((group) => (
+        {menu.map((group) => (
           <nav key={group.label} aria-label={`${group.label}, footer`}>
             <h2>{group.label}</h2>
             <ul>
@@ -36,9 +38,9 @@ export function Footer() {
         <div>
           <h2>Talk to us</h2>
           <ul className="foot-contact">
-            <li>{brand.phone ? <a href={telHref(brand.phone)}>{brand.phone}</a> : <Needed>PHONE NUMBER REQUIRED</Needed>}</li>
-            <li>{brand.email ? <a href={`mailto:${brand.email}`}>{brand.email}</a> : <Needed>EMAIL REQUIRED</Needed>}</li>
-            <li>{brand.address ?? <Needed>OFFICE ADDRESS REQUIRED</Needed>}</li>
+            <li>{phone ? <a href={telHref(phone)}>{phone}</a> : <Needed>PHONE NUMBER REQUIRED</Needed>}</li>
+            <li>{email ? <a href={`mailto:${email}`}>{email}</a> : <Needed>EMAIL REQUIRED</Needed>}</li>
+            <li>{address || <Needed>OFFICE ADDRESS REQUIRED</Needed>}</li>
           </ul>
         </div>
       </div>
@@ -47,7 +49,7 @@ export function Footer() {
         <div>
           <p>
             {brand.name} is a trading name of {brand.legalName}{" "}
-            {licences.length === 0 && <Needed>VERIFIED LICENCE NUMBER REQUIRED</Needed>}
+            {content.licences.length === 0 && <Needed>VERIFIED LICENCE NUMBER REQUIRED</Needed>}
           </p>
           <p>
             This website gives general information. It isn&apos;t advice or an offer of insurance. What&apos;s available
@@ -58,6 +60,7 @@ export function Footer() {
           <Link href="/licences">Licences</Link>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
+          <Link href="/login">Agent sign in</Link>
         </p>
       </div>
 

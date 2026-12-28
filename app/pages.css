@@ -1079,3 +1079,6 @@ main:focus {
 .masthead:has(+ main:empty) .masthead-media {
   border-radius: calc(var(--radius) - var(--rim));
 }
+.written {
+  white-space: pre-line;
+}

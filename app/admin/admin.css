@@ -152,3 +152,134 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------- Accounts, people and website text ---------- */
+.admin-center > a {
+  font-size: 56px;
+  line-height: 1;
+  color: var(--gold-deep);
+}
+.admin-center > p a {
+  font-size: 16px;
+}
+.admin-login h1 {
+  font-size: 28px;
+}
+.admin-form {
+  display: grid;
+  gap: 18px;
+}
+.admin-form-wide {
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  align-items: end;
+}
+.admin-form-wide .admin-message {
+  grid-column: 1 / -1;
+}
+.admin-message {
+  margin-top: 10px;
+  line-height: 1.5;
+}
+.admin-narrow {
+  max-width: 820px;
+}
+.admin-bar nav,
+.admin-bar > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+.admin-bar > div {
+  margin-left: auto;
+}
+.admin .admin-bar a {
+  padding: 8px 0;
+  font-size: 15px;
+  text-decoration: none;
+}
+.admin .admin-bar a[aria-current] {
+  box-shadow: inset 0 -2px var(--gold);
+}
+.admin-detail > div:not(.admin-card) {
+  display: grid;
+  gap: 16px;
+}
+.badge:is([data-status="pending"], [data-status="invited"]) {
+  background: var(--gold);
+}
+.badge[data-status="active"] {
+  background: #d5e4d0;
+}
+.badge:is([data-status="suspended"], [data-status="rejected"]) {
+  background: #f1d2ca;
+}
+.history {
+  display: grid;
+  gap: 16px;
+  list-style: none;
+}
+.history p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.licence-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid #e9dfca;
+}
+.licence-row:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.section-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 14px 24px;
+}
+.section-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rows {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  min-width: 0;
+  border: 0;
+}
+.rows legend {
+  margin-bottom: 12px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.rows .admin-card {
+  width: 100%;
+}
+.row-tools {
+  display: flex;
+  gap: 8px;
+}
+.portal-group {
+  display: grid;
+  gap: 14px;
+}
+.portal-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 12px;
+}
+.admin .portal-cards a {
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  height: 100%;
+  text-decoration: none;
+}
+.portal-cards a > span:last-child {
+  grid-column: 1 / -1;
+}

@@ -2,9 +2,18 @@ import type { IconName } from "./icons";
 
 /**
  * Product pages and form options. Every product is a proposal until the client confirms it,
- * so each page shows a notice while `confirmed` is false. Remove any they don't sell.
+ * so each page shows a notice while `offered` is "unconfirmed". Staff change this, and the wording, in /admin/content.
  * The wording is general and needs a licensed agent's review before launch.
  */
+export const offeredLabels = {
+  unconfirmed: "Not confirmed yet",
+  CA: "Canada only",
+  US: "United States only",
+  both: "Canada and the United States",
+  none: "Not offered (hides the page)",
+} as const;
+export type Offered = keyof typeof offeredLabels;
+
 export type Product = {
   slug: string;
   name: string;
@@ -13,7 +22,8 @@ export type Product = {
   line: string;
   headline: string;
   intro: string;
-  confirmed: boolean;
+  /** Where the client sells it. */
+  offered: Offered;
   covers: { title: string; text: string }[];
   limits: string[];
   price: string[];
@@ -28,7 +38,7 @@ export const products: Product[] = [
     line: "A set amount for a set number of years",
     headline: "Cover for the years that matter most",
     intro: "Choose an amount and a number of years. If you die during that time, the people you name receive the money.",
-    confirmed: false,
+    offered: "unconfirmed",
     covers: [
       { title: "The mortgage or rent", text: "Money to keep the family in their home." },
       { title: "Everyday income", text: "Helps replace your pay while children are still growing up." },
@@ -49,7 +59,7 @@ export const products: Product[] = [
     line: "Lifelong cover with steady payments",
     headline: "Cover that doesn't run out",
     intro: "Whole life is designed to stay in place for life, with payments set at the start and a cash value that grows over time.",
-    confirmed: false,
+    offered: "unconfirmed",
     covers: [
       { title: "Lifelong protection", text: "Pays out whenever you die, as long as the policy stays in force." },
       { title: "Predictable payments", text: "The price is normally fixed when the policy begins." },
@@ -70,7 +80,7 @@ export const products: Product[] = [
     line: "Permanent cover you can adjust",
     headline: "Permanent cover with room to change",
     intro: "Universal life combines long-term insurance with a savings part, and gives you some freedom over how much you pay and when.",
-    confirmed: false,
+    offered: "unconfirmed",
     covers: [
       { title: "Long-term protection", text: "Designed to last for life when the policy is properly funded." },
       { title: "Flexible payments", text: "Pay more or less, within the limits of the policy." },
@@ -91,7 +101,7 @@ export const products: Product[] = [
     line: "A lump sum if you become seriously ill",
     headline: "Money to help you focus on getting better",
     intro: "If you're diagnosed with an illness named in the policy, and meet its conditions, you receive a lump sum to use as you choose.",
-    confirmed: false,
+    offered: "unconfirmed",
     covers: [
       { title: "Time off work", text: "Helps with bills while you or a partner step back." },
       { title: "Treatment costs", text: "Travel, medicine or care your health plan doesn't pay for." },
@@ -112,7 +122,7 @@ export const products: Product[] = [
     line: "An income when you can't work",
     headline: "Protect the pay everything depends on",
     intro: "If illness or injury stops you working, disability insurance pays part of your income until you recover or the benefit period ends.",
-    confirmed: false,
+    offered: "unconfirmed",
     covers: [
       { title: "Monthly income", text: "A regular payment, usually a share of what you earned." },
       { title: "Illness and injury", text: "Many policies cover both, on or off the job." },
@@ -133,7 +143,7 @@ export const products: Product[] = [
     line: "Help with everyday medical costs",
     headline: "Help with the costs of staying well",
     intro: "Health cover works very differently in Canada and the United States. We'll start with where you live and what you already have.",
-    confirmed: false,
+    offered: "unconfirmed",
     covers: [
       { title: "In Canada", text: "Private plans can add to your provincial plan, with help for prescriptions, dental and vision care." },
       { title: "In the United States", text: "Plans can help pay for doctors, hospital care and prescriptions." },
@@ -154,7 +164,7 @@ export const products: Product[] = [
     line: "A smaller policy for funeral costs",
     headline: "One less thing for them to worry about",
     intro: "A smaller life insurance policy meant for funeral costs and last bills. In Canada it's often called funeral insurance.",
-    confirmed: false,
+    offered: "unconfirmed",
     covers: [
       { title: "The funeral", text: "Service, burial or cremation." },
       { title: "Last bills", text: "Medical, legal or household costs that remain." },
@@ -169,6 +179,3 @@ export const products: Product[] = [
     ],
   },
 ];
-
-/** Open jobs. Leave empty until the client sends them: the page then shows a placeholder. */
-export const openRoles: { title: string; location: string; type: string; summary: string }[] = [];

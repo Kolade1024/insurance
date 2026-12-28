@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { countries, CV_MAX_BYTES, forms, regions, type Field, type Kind } from "@/lib/forms";
+import { countries, CV_MAX_BYTES, forms, regions, type Field, type Kind, type LiveOptions } from "@/lib/forms";
 import { isLive } from "@/lib/site";
 import { submitForm, type FormResult } from "./actions";
 import { brand, telHref } from "./content";
@@ -145,12 +145,18 @@ export function EnquiryForm({
   aboutTitle,
   next,
   preset,
+  live = {},
+  phone,
 }: {
   kind: Kind;
   aboutTitle: string;
   next: { title: string; text: string }[];
   /** An answer to tick in advance. */
   preset?: string;
+  /** Options that follow what staff have entered. */
+  live?: LiveOptions;
+  /** Shown if sending fails. */
+  phone?: string;
 }) {
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<FormResult | null>(null);
@@ -231,7 +237,7 @@ export function EnquiryForm({
           <h2>{aboutTitle}</h2>
           <div className="fields">
             {form.about.map((f) => (
-              <Input key={f.name} field={f} error={errors[f.name]} preset={f.name === "products" ? preset : undefined} />
+              <Input key={f.name} field={{ ...f, options: live[f.name] ?? f.options }} error={errors[f.name]} preset={f.name === "products" ? preset : undefined} />
             ))}
           </div>
         </section>
@@ -270,10 +276,10 @@ export function EnquiryForm({
           {(result?.status === "failed" || result?.status === "limited") && !pending && (
             <p className="form-failed">
               {problems[result.status]}
-              {brand.phone && (
+              {phone && (
                 <>
                   {" "}
-                  You can also call <a href={telHref(brand.phone)}>{brand.phone}</a>.
+                  You can also call <a href={telHref(phone)}>{phone}</a>.
                 </>
               )}
             </p>
@@ -290,13 +296,15 @@ export function EnquiryForm({
 }
 
 /** Reads ?product=term-life so product pages can link here with it already ticked. */
-export function QuoteForm() {
+export function QuoteForm({ live, phone }: { live: LiveOptions; phone: string }) {
   const product = useSearchParams().get("product") ?? undefined;
   return (
     <EnquiryForm
       kind="quote"
       aboutTitle="Your cover"
       preset={product}
+      live={live}
+      phone={phone}
       next={[
         { title: "You get a reference", text: "We confirm by email that your request arrived." },
         { title: "An agent contacts you", text: "They'll ask about your needs and answer your questions." },

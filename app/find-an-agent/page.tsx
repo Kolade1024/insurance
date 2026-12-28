@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getContent, liveOptions } from "@/lib/content";
 import { EnquiryForm } from "../forms";
 import { Shell } from "../shell";
 
@@ -7,16 +8,19 @@ export const metadata: Metadata = {
   description: "Tell us where you live and what you need, and we'll look for an agent licensed in your province or state.",
 };
 
-export default function Page() {
+export default async function Page() {
+  const content = await getContent();
   return (
     <Shell
       current="/find-an-agent"
-      title="Find an agent"
-      intro="Agents can only advise where they're licensed. Tell us where you live and we'll look for the right person."
+      title={content.pages["find-an-agent"].title}
+      intro={content.pages["find-an-agent"].intro}
     >
       <section className="block" aria-label="Agent request">
         <EnquiryForm
           kind="agent-request"
+          live={liveOptions(content)}
+          phone={content.contact.phone}
           aboutTitle="What do you need?"
           next={[
             { title: "We check your area", text: "We look for an agent licensed in your province or state." },

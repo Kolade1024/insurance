@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { brand, licences } from "../content";
+import { getContent } from "@/lib/content";
+import { brand } from "../content";
 import { Needed } from "../needed";
 import { Shell } from "../shell";
 
@@ -13,7 +14,8 @@ const empty = [
   { region: "United States", need: "VERIFIED LICENCE NUMBER REQUIRED" },
 ];
 
-export default function Page() {
+export default async function Page() {
+  const { licences, contact } = await getContent();
   return (
     <Shell
       current="/licences"
@@ -59,7 +61,7 @@ export default function Page() {
         <div className="stack">
           <p>Legal name: {brand.legalName}</p>
           <p>
-            <Needed>REGISTRATION NUMBER AND JURISDICTION REQUIRED</Needed>
+            {contact.registration || <Needed>REGISTRATION NUMBER AND JURISDICTION REQUIRED</Needed>}
           </p>
         </div>
       </section>

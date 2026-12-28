@@ -1,6 +1,7 @@
 "use server";
 
 import { after } from "next/server";
+import { getContent, liveOptions } from "@/lib/content";
 import { removeCv, saveCv } from "@/lib/cv";
 import { cvType } from "@/lib/cv-type";
 import { CV_MAX_BYTES, kinds, validate, type Kind } from "@/lib/forms";
@@ -16,7 +17,7 @@ export type FormResult =
 export async function submitForm(kind: Kind, submissionKey: string, seconds: number, form: FormData): Promise<FormResult> {
   if (!kinds.includes(kind) || !/^[0-9a-f-]{36}$/.test(String(submissionKey)) || !(form instanceof FormData)) return { status: "failed" };
 
-  const { errors, clean } = validate(kind, form);
+  const { errors, clean } = validate(kind, form, liveOptions(await getContent()));
 
   let cv: { bytes: Uint8Array; name: string; type: NonNullable<ReturnType<typeof cvType>> } | null = null;
   if (kind === "job-application") {

@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { requireAdmin } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { kindLabels, kinds, statuses, statusLabels } from "@/lib/forms";
 import { list, PAGE_SIZE, readFilters } from "@/lib/submissions";
+import { everyoneAssignable } from "@/lib/users";
 import { AdminBar, Badge, when } from "./parts";
 
 export default function Page({ searchParams }: PageProps<"/admin">) {
@@ -14,18 +15,18 @@ export default function Page({ searchParams }: PageProps<"/admin">) {
 }
 
 async function Requests({ searchParams }: Pick<PageProps<"/admin">, "searchParams">) {
-  await requireAdmin();
+  const user = await requireUser("requests");
   const params = await searchParams;
   const filters = readFilters(params);
   const page = Math.max(1, Math.min(10_000, Math.trunc(Number(params.page)) || 1));
-  const { rows, total } = await list(filters, page);
+  const [{ rows, total }, people] = await Promise.all([list(filters, page), everyoneAssignable()]);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const query = new URLSearchParams(Object.entries(filters).filter((e): e is [string, string] => Boolean(e[1])));
   const pageLink = (n: number) => `/admin?${new URLSearchParams([...query, ["page", String(n)]])}`;
 
   return (
     <>
-      <AdminBar />
+      <AdminBar user={user} current="/admin" />
       <main className="admin-main">
         <h1>Requests</h1>
         {/* A plain page load, so the boxes always match the address. */}
@@ -52,6 +53,18 @@ async function Requests({ searchParams }: Pick<PageProps<"/admin">, "searchParam
               {statuses.map((s) => (
                 <option key={s} value={s}>
                   {statusLabels[s]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="owner">Assigned to</label>
+            <select id="owner" name="owner" defaultValue={filters.owner ?? ""}>
+              <option value="">Anyone</option>
+              <option value="none">Nobody yet</option>
+              {people.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
                 </option>
               ))}
             </select>
@@ -93,6 +106,7 @@ async function Requests({ searchParams }: Pick<PageProps<"/admin">, "searchParam
                   <th scope="col">Name</th>
                   <th scope="col">Form</th>
                   <th scope="col">Where</th>
+                  <th scope="col">Assigned to</th>
                   <th scope="col">Received</th>
                   <th scope="col">Status</th>
                 </tr>
@@ -111,6 +125,7 @@ async function Requests({ searchParams }: Pick<PageProps<"/admin">, "searchParam
                     <td>
                       {r.region}, {r.country}
                     </td>
+                    <td>{r.assignee ?? "Nobody yet"}</td>
                     <td>{when(r.created_at)}</td>
                     <td>
                       <Badge status={r.status} />

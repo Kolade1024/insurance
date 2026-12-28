@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getContent, liveOptions } from "@/lib/content";
 import { brand } from "../content";
 import { EnquiryForm } from "../forms";
 import { Icon } from "../icons";
 import { Needed } from "../needed";
-import { openRoles } from "../products";
 import { Shell } from "../shell";
 
 export const metadata: Metadata = {
@@ -12,13 +12,15 @@ export const metadata: Metadata = {
   description: `Open roles at ${brand.name}, and how to apply.`,
 };
 
-export default function Page() {
+export default async function Page() {
+  const content = await getContent();
+  const { roles } = content.careers;
   return (
     <Shell
       look="film"
       current="/careers"
-      title="Work that helps families plan ahead"
-      intro="See our open roles, or send a general application and tell us what you're good at."
+      title={content.pages.careers.title}
+      intro={content.pages.careers.intro}
       action={
         <a className="btn btn-gold" href="#apply">
           Apply
@@ -27,9 +29,9 @@ export default function Page() {
     >
       <section className="block split">
         <h2>Open roles</h2>
-        {openRoles.length ? (
+        {roles.length ? (
           <ul className="roles">
-            {openRoles.map((r) => (
+            {roles.map((r) => (
               <li key={r.title}>
                 <h3>{r.title}</h3>
                 <span>
@@ -60,6 +62,8 @@ export default function Page() {
       <section className="block" id="apply" aria-label="Job application">
         <EnquiryForm
           kind="job-application"
+          live={liveOptions(content)}
+          phone={content.contact.phone}
           aboutTitle="Your application"
           next={[
             { title: "You get a reference", text: "We confirm by email that your application arrived." },

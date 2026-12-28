@@ -2,7 +2,7 @@
  * The five public forms: what each one asks, and the checks its answers must pass.
  * The page and the server both read this file, so they can't drift apart.
  */
-import { openRoles, products } from "../app/products.ts";
+import { products } from "../app/products.ts";
 
 export const kinds = ["quote", "contact", "agent-request", "job-application", "agent-interest"] as const;
 export type Kind = (typeof kinds)[number];
@@ -94,7 +94,7 @@ export const forms: Record<Kind, { submit: string; about: Field[]; contact: Fiel
     submit: "Send application",
     done: "We'll read your application and email you about next steps.",
     about: [
-      { name: "role", label: "Role", type: "select", required: true, missing: "Choose a role.", options: [...openRoles.map((r) => ({ value: r.title, label: r.title })), { value: "General application", label: "General application" }] },
+      { name: "role", label: "Role", type: "select", required: true, missing: "Choose a role.", options: plain("General application") },
       { name: "intro", label: "Tell us about yourself", type: "area", required: true, missing: "Write a short introduction." },
       { name: "cv", label: "Your CV", type: "file", required: true, missing: "Attach your CV.", hint: "PDF or Word, up to 5 MB." },
     ],
@@ -127,6 +127,13 @@ export const regions: Record<string, string[]> = {
 const SHORT = 160;
 const LONG = 3000;
 
+export const isEmail = (value: string) => value.length <= 254 && /^[^\s@<>,;:"()[\]\\]+@[^\s@<>,;:"()[\]\\]+\.[^\s@<>,;:"()[\]\\.]{2,}$/.test(value);
+export const isPhone = (value: string) => {
+  const digits = value.replace(/\D/g, "").length;
+  return digits >= 10 && digits <= 15 && !/[^\d\s()+.\-x]/i.test(value);
+};
+export const isName = (value: string) => value.length > 0 && value.length <= SHORT && !/https?:|www\.|[<>]/i.test(value);
+
 export type Clean = {
   name: string;
   email: string;
@@ -136,8 +143,11 @@ export type Clean = {
   answers: Record<string, string | string[]>;
 };
 
+/** Options that depend on what staff have entered, by field name. They replace the ones listed above. */
+export type LiveOptions = Record<string, Option[]>;
+
 /** Checks everything except the contents of an uploaded file. */
-export function validate(kind: Kind, form: FormData): { errors: Record<string, string>; clean: Clean } {
+export function validate(kind: Kind, form: FormData, live: LiveOptions = {}): { errors: Record<string, string>; clean: Clean } {
   const errors: Record<string, string> = {};
   const text = (field: string, max: number) => {
     const value = form.get(field);
@@ -157,13 +167,12 @@ export function validate(kind: Kind, form: FormData): { errors: Record<string, s
   };
 
   if (!clean.name) errors.name = "Enter your name.";
-  else if (/https?:|www\.|[<>]/i.test(clean.name)) errors.name = "Enter your name without links or symbols.";
-  if (!/^[^\s@<>,;:"()[\]\\]+@[^\s@<>,;:"()[\]\\]+\.[^\s@<>,;:"()[\]\\.]{2,}$/.test(clean.email))
+  else if (!isName(clean.name)) errors.name = "Enter your name without links or symbols.";
+  if (!isEmail(clean.email))
     errors.email = "Enter an email address like name@example.com.";
 
   const phoneRequired = forms[kind].contact.some((f) => f.name === "phone" && f.required);
-  const digits = clean.phone.replace(/\D/g, "").length;
-  if ((phoneRequired || clean.phone) && (digits < 10 || digits > 15 || /[^\d\s()+.\-x]/i.test(clean.phone)))
+  if ((phoneRequired || clean.phone) && !isPhone(clean.phone))
     errors.phone = "Enter a phone number with area code.";
 
   if (!regions[clean.country]) errors.country = "Choose a country.";
@@ -171,7 +180,8 @@ export function validate(kind: Kind, form: FormData): { errors: Record<string, s
     errors.region = clean.country === "CA" ? "Choose a province or territory." : "Choose a state.";
   if (form.get("consent") !== "yes") errors.consent = "Tick the box so we can contact you.";
 
-  for (const field of forms[kind].about) {
+  for (const listed of forms[kind].about) {
+    const field = { ...listed, options: live[listed.name] ?? listed.options };
     if (field.type === "file") continue;
     if (field.type === "checks") {
       const allowed = new Set(field.options!.map((o) => o.value));

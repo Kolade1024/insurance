@@ -1,9 +1,9 @@
-import { signedIn } from "@/lib/auth";
+import { allowed } from "@/lib/auth";
 import { readCv } from "@/lib/cv";
 import { find } from "@/lib/submissions";
 
 export async function GET(_: Request, { params }: RouteContext<"/admin/cv/[id]">) {
-  if (!(await signedIn())) return new Response("Sign in first", { status: 401 });
+  if (!(await allowed("requests"))) return new Response("Sign in first", { status: 401 });
   const { id } = await params;
   const row = /^\d{1,9}$/.test(id) ? await find(Number(id)) : null;
   if (!row?.cv_file) return new Response("Not found", { status: 404 });

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { getContent } from "@/lib/content";
 import { brand } from "../content";
 import { EnquiryForm } from "../forms";
-import { Needed } from "../needed";
+import Link from "next/link";
+import { Paragraphs } from "../needed";
 import { Questions, Shell, Steps } from "../shell";
 
 export const metadata: Metadata = {
@@ -22,13 +24,14 @@ const questions = [
   { q: "How much will I earn?", a: "We don't publish earnings. Income depends on your work, your clients and the products you sell, and it isn't guaranteed. Ask us to explain how pay works before you commit." },
 ];
 
-export default function Page() {
+export default async function Page() {
+  const content = await getContent();
   return (
     <Shell
       look="film"
       current="/become-an-agent"
-      title="Help families plan ahead"
-      intro="Agents listen, explain and help people choose cover they understand. Here's what it takes to become one."
+      title={content.pages["become-an-agent"].title}
+      intro={content.pages["become-an-agent"].intro}
       action={
         <a className="btn btn-gold" href="#interest">
           Register your interest
@@ -45,21 +48,27 @@ export default function Page() {
       <section className="block split">
         <h2>What we offer</h2>
         <div className="stack">
-          <p>
-            <Needed>TRAINING, LICENSING SUPPORT AND PART-TIME OPTIONS REQUIRED</Needed>
-          </p>
-          <p>
-            <Needed>REQUIREMENTS TO JOIN REQUIRED</Needed>
-          </p>
+          <Paragraphs text={content.careers.offer} need="TRAINING, LICENSING SUPPORT AND PART-TIME OPTIONS REQUIRED" />
+          <Paragraphs text={content.careers.requirements} need="REQUIREMENTS TO JOIN REQUIRED" />
         </div>
       </section>
       <section className="block split">
         <h2>Common questions</h2>
         <Questions items={questions} />
       </section>
+      <section className="block split">
+        <h2>Already working with us?</h2>
+        <div className="stack">
+          <p>If you&apos;re licensed and have agreed to join, create your agent account. We check your licence before we approve it.</p>
+          <Link className="btn btn-ink" href="/register">
+            Create an agent account
+          </Link>
+        </div>
+      </section>
       <section className="block" id="interest" aria-label="Register your interest">
         <EnquiryForm
           kind="agent-interest"
+          phone={content.contact.phone}
           aboutTitle="Register your interest"
           next={[
             { title: "We get in touch", text: "We'll call or email to learn more about you." },

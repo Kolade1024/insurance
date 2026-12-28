@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getContent } from "@/lib/content";
 import { brand } from "../content";
 import { Icon } from "../icons";
-import { Needed } from "../needed";
+import { Paragraphs } from "../needed";
 import { Shell } from "../shell";
 
 export const metadata: Metadata = {
@@ -17,13 +18,14 @@ const promises = [
   { title: "Care with your details", text: "We ask only for what we need, and never for medical or bank details through this website." },
 ];
 
-export default function Page() {
+export default async function Page() {
+  const content = await getContent();
   return (
     <Shell
       look="film"
       current="/about"
-      title="Insurance, explained by people who listen"
-      intro={`${brand.name} helps individuals and families in Canada and the United States choose life and health insurance.`}
+      title={content.pages.about.title}
+      intro={content.pages.about.intro}
     >
       <section className="block statement">
         <p>
@@ -45,12 +47,8 @@ export default function Page() {
       <section className="block split">
         <h2>Our story</h2>
         <div className="stack">
-          <p>
-            <Needed>COMPANY STORY, FOUNDING YEAR AND MISSION REQUIRED</Needed>
-          </p>
-          <p>
-            <Needed>TEAM NAMES, ROLES AND APPROVED PHOTOS REQUIRED</Needed>
-          </p>
+          <Paragraphs text={content.company.story} need="COMPANY STORY, FOUNDING YEAR AND MISSION REQUIRED" />
+          <Paragraphs text={content.company.team} need="TEAM NAMES AND ROLES REQUIRED" />
         </div>
       </section>
       <section className="block split">

@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { nav } from "./content";
+import type { NavGroup } from "./content";
 import { Icon } from "./icons";
 
 /** Navigation over the masthead. One panel is open at a time. */
-export function Bar({ current }: { current?: string }) {
+export function Bar({ current, menu }: { current?: string; menu: NavGroup[] }) {
   const [open, setOpen] = useState<string | null>(null);
   const ref = useRef<HTMLElement>(null);
 
@@ -36,7 +36,7 @@ export function Bar({ current }: { current?: string }) {
   return (
     <header className="bar" ref={ref}>
       <nav className="bar-links" aria-label="Main">
-        {nav.map((group) => (
+        {menu.map((group) => (
           <div key={group.label} className="bar-group">
             <button
               type="button"
@@ -73,7 +73,7 @@ export function Bar({ current }: { current?: string }) {
           <Icon name={open === "all" ? "close" : "menu"} />
         </button>
         <nav id="menu" aria-label="All pages" className="menu menu-all" data-open={open === "all"} inert={open !== "all"}>
-          {nav.map((group) => (
+          {menu.map((group) => (
             <div key={group.label}>
               <h2>{group.label}</h2>
               {group.items.map(link)}

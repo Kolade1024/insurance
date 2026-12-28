@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { signedIn } from "@/lib/auth";
+import { allowed } from "@/lib/auth";
 import { answerText, forms, kindLabels, kinds, statusLabels } from "@/lib/forms";
 import { all, readFilters } from "@/lib/submissions";
 
@@ -10,7 +10,7 @@ const cell = (value: unknown) => {
 };
 
 export async function GET(request: NextRequest) {
-  if (!(await signedIn())) return new Response("Sign in first", { status: 401 });
+  if (!(await allowed("requests"))) return new Response("Sign in first", { status: 401 });
   const filters = readFilters(Object.fromEntries(request.nextUrl.searchParams));
   const rows = await all(filters);
 
@@ -19,12 +19,12 @@ export async function GET(request: NextRequest) {
     for (const f of forms[kind].about) if (f.type !== "file" && !fields.has(f.name)) fields.set(f.name, f.label);
 
   const lines = [
-    ["Reference", "Form", "Status", "Received (UTC)", "Name", "Email", "Phone", "Country", "Province or state", ...fields.values(), "CV file", "Staff note", "Test"],
+    ["Reference", "Form", "Status", "Received (UTC)", "Name", "Email", "Phone", "Country", "Province or state", ...fields.values(), "CV file", "Assigned to", "Staff note", "Test"],
     ...rows.map((r) => [
       r.reference, kindLabels[r.kind], statusLabels[r.status], r.created_at.toISOString().slice(0, 19).replace("T", " "),
       r.name, r.email, r.phone, r.country, r.region,
       ...[...fields.keys()].map((name) => answerText(r.kind, name, r.answers[name])),
-      r.cv_name, r.staff_note, r.is_test ? "Yes" : "No",
+      r.cv_name, r.assignee, r.staff_note, r.is_test ? "Yes" : "No",
     ]),
   ];
   // The first character tells Excel the file is UTF-8.

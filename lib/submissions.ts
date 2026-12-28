@@ -1,8 +1,9 @@
 import "server-only";
 import { randomInt } from "node:crypto";
 import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import type { User } from "./auth";
 import { db } from "./db";
-import { kinds, prefixes, statuses, type Clean, type Kind, type Status } from "./forms";
+import { kinds, prefixes, statuses, statusLabels, type Clean, type Kind, type Status } from "./forms";
 import type { CvType } from "./cv-type";
 import { sendConfirmation, sendNotification, type MailJob } from "./mail";
 import { isLive } from "./site";
@@ -20,7 +21,12 @@ export type Submission = MailJob & {
   updated_at: Date;
   confirmed_at: Date | null;
   notified_at: Date | null;
+  assigned_to: number | null;
+  assigned_at: Date | null;
+  assignee: string | null;
 };
+
+export type Event = { id: number; who: string; what: string; note: string | null; created_at: Date };
 
 // No 0, O, 1, I or L: these get read out over the phone.
 const alphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
@@ -75,7 +81,7 @@ export async function sendEmails(job: MailJob, already: { confirmed?: boolean; n
   ]);
 }
 
-export type Filters = { kind?: Kind; status?: Status; q?: string; from?: string; to?: string };
+export type Filters = { kind?: Kind; status?: Status; q?: string; from?: string; to?: string; owner?: string };
 
 export function readFilters(params: Record<string, string | string[] | undefined>): Filters {
   const one = (name: string) => (typeof params[name] === "string" ? params[name].trim() : "");
@@ -86,10 +92,11 @@ export function readFilters(params: Record<string, string | string[] | undefined
     q: one("q").slice(0, 100) || undefined,
     from: day("from"),
     to: day("to"),
+    owner: /^(none|\d{1,9})$/.test(one("owner")) ? one("owner") : undefined,
   };
 }
 
-function where({ kind, status, q, from, to }: Filters) {
+function where({ kind, status, q, from, to, owner }: Filters) {
   const parts: string[] = [];
   const values: string[] = [];
   const add = (sql: string, ...v: string[]) => {
@@ -100,6 +107,8 @@ function where({ kind, status, q, from, to }: Filters) {
   if (status) add("status = ?", status);
   if (from) add("created_at >= ?", from);
   if (to) add("created_at < ? + INTERVAL 1 DAY", to);
+  if (owner === "none") add("assigned_to IS NULL");
+  else if (owner) add("assigned_to = ?", owner);
   if (q) {
     const like = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
     add("(reference LIKE ? OR name LIKE ? OR email LIKE ? OR phone LIKE ?)", like, like, like, like);
@@ -111,27 +120,66 @@ const parse = (row: RowDataPacket) => ({ ...row, answers: JSON.parse(row.answers
 
 export const PAGE_SIZE = 25;
 
+const columns = "submissions.*, (SELECT name FROM users WHERE users.id = submissions.assigned_to) AS assignee";
+
 export async function list(filters: Filters, page: number) {
   const { sql, values } = where(filters);
   const offset = (page - 1) * PAGE_SIZE;
   const [[count], [rows]] = await Promise.all([
     db().execute<RowDataPacket[]>(`SELECT COUNT(*) AS total FROM submissions ${sql}`, values),
-    db().execute<RowDataPacket[]>(`SELECT * FROM submissions ${sql} ORDER BY created_at DESC, id DESC LIMIT ${PAGE_SIZE} OFFSET ${offset}`, values),
+    db().execute<RowDataPacket[]>(`SELECT ${columns} FROM submissions ${sql} ORDER BY created_at DESC, id DESC LIMIT ${PAGE_SIZE} OFFSET ${offset}`, values),
   ]);
   return { total: Number(count[0].total), rows: rows.map(parse) };
 }
 
 export async function all(filters: Filters) {
   const { sql, values } = where(filters);
-  const [rows] = await db().execute<RowDataPacket[]>(`SELECT * FROM submissions ${sql} ORDER BY created_at DESC, id DESC LIMIT 20000`, values);
+  const [rows] = await db().execute<RowDataPacket[]>(`SELECT ${columns} FROM submissions ${sql} ORDER BY created_at DESC, id DESC LIMIT 20000`, values);
   return rows.map(parse);
 }
 
 export async function find(id: number) {
-  const [rows] = await db().execute<RowDataPacket[]>("SELECT * FROM submissions WHERE id = ?", [id]);
+  const [rows] = await db().execute<RowDataPacket[]>(`SELECT ${columns} FROM submissions WHERE id = ?`, [id]);
   return rows[0] ? parse(rows[0]) : null;
 }
 
-export async function update(id: number, status: Status, note: string) {
-  await db().execute("UPDATE submissions SET status = ?, staff_note = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?", [status, note || null, id]);
+const record = (id: number, by: User, what: string, note: string | null = null) =>
+  db().execute("INSERT INTO request_events (submission_id, user_id, who, what, note, created_at) VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP())", [id, by.id, by.name, what, note]);
+
+export async function eventsOf(id: number) {
+  const [rows] = await db().execute<RowDataPacket[]>("SELECT id, who, what, note, created_at FROM request_events WHERE submission_id = ? ORDER BY id DESC LIMIT 200", [id]);
+  return rows as Event[];
+}
+
+export async function update(row: Submission, status: Status, note: string, by: User) {
+  await db().execute("UPDATE submissions SET status = ?, staff_note = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?", [status, note || null, row.id]);
+  if (status !== row.status) await record(row.id, by, `Status changed to ${statusLabels[status].toLowerCase()}`);
+}
+
+/** These are the requests an agent can help with. Job applications and agent interest stay with staff. */
+export const assignable: readonly Kind[] = ["quote", "contact", "agent-request"];
+
+export async function assign(id: number, to: { id: number; name: string } | null, by: User) {
+  await db().execute(`UPDATE submissions SET assigned_to = ?, assigned_at = ${to ? "UTC_TIMESTAMP()" : "NULL"}, updated_at = UTC_TIMESTAMP() WHERE id = ?`, [to?.id ?? null, id]);
+  await record(id, by, to ? `Assigned to ${to.name}` : "Unassigned");
+}
+
+export const addNote = (id: number, note: string, by: User) => record(id, by, "Note", note);
+
+/** An agent sees only what is assigned to them now. */
+export async function forAgent(agentId: number) {
+  const [rows] = await db().execute<RowDataPacket[]>(
+    `SELECT ${columns} FROM submissions WHERE assigned_to = ? AND status <> 'spam' ORDER BY FIELD(status, 'new', 'in-progress', 'done'), assigned_at DESC LIMIT 500`,
+    [agentId],
+  );
+  return rows.map(parse);
+}
+export async function findForAgent(id: number, agentId: number) {
+  const row = await find(id);
+  return row && row.assigned_to === agentId && row.status !== "spam" ? row : null;
+}
+export async function updateAsAgent(row: Submission, status: Status, by: User) {
+  if (status === row.status) return;
+  const [result] = await db().execute<ResultSetHeader>("UPDATE submissions SET status = ?, updated_at = UTC_TIMESTAMP() WHERE id = ? AND assigned_to = ?", [status, row.id, by.id]);
+  if (result.affectedRows) await record(row.id, by, `Status changed to ${statusLabels[status].toLowerCase()}`);
 }

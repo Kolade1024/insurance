@@ -1,11 +1,6 @@
-import { Mark } from "../../logo";
-import { SignInForm } from "../forms";
+import { redirect } from "next/navigation";
 
+/** The old address. */
 export default function Page() {
-  return (
-    <main className="admin-center">
-      <Mark />
-      <SignInForm />
-    </main>
-  );
+  redirect("/login");
 }

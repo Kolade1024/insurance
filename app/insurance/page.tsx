@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getContent } from "@/lib/content";
 import { Icon } from "../icons";
-import { products } from "../products";
 import { Shell } from "../shell";
 
 export const metadata: Metadata = {
@@ -9,17 +9,18 @@ export const metadata: Metadata = {
   description: "Term, whole and universal life, critical illness, disability, health and final expense insurance, in plain language.",
 };
 
-export default function Page() {
+export default async function Page() {
+  const content = await getContent();
   return (
     <Shell
       look="film"
       current="/insurance"
-      title="Find the cover that fits"
-      intro="Each page explains what a policy is for, what it leaves out and what affects the price."
+      title={content.pages.insurance.title}
+      intro={content.pages.insurance.intro}
     >
       <section className="block" aria-label="Products">
         <ul className="products">
-          {products.map((p) => (
+          {content.products.map((p) => (
             <li key={p.slug}>
               <Link href={`/insurance/${p.slug}`}>
                 <Icon name={p.icon} />

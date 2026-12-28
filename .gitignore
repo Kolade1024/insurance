@@ -36,6 +36,7 @@ yarn-error.log*
 
 # server bundle and local uploads
 /deploy/
+/deploy.tar.gz
 /storage/
 
 # vercel

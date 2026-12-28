@@ -30,6 +30,15 @@ function transport() {
 const from = () => ({ name: "Everora Life", address: process.env.MAIL_FROM! });
 const test = isLive ? "" : "[TEST] ";
 
+export const appUrl = () => process.env.PUBLIC_URL ?? siteUrl;
+
+/** Short messages about someone's account or work. */
+export async function sendNote(to: string, subject: string, ...lines: string[]) {
+  await transport().sendMail({ from: from(), to, subject: `${test}${subject}`, text: [...lines, `Everora Life\n${siteUrl}`].join("\n\n") });
+}
+/** Where staff hear about new agent accounts. */
+export const agentInbox = () => process.env.NOTIFY_AGENT_INTEREST || process.env.NOTIFY_DEFAULT;
+
 /** Repeats nothing the sender typed, so the form can't be used to send messages to strangers. */
 export async function sendConfirmation(job: MailJob) {
   await transport().sendMail({
@@ -58,7 +67,7 @@ export async function sendNotification(job: MailJob) {
     subject: `${test}New ${kindLabels[job.kind].toLowerCase()}: ${job.reference}`,
     text: [
       `${job.name} from ${job.region}, ${job.country} sent a ${kindLabels[job.kind].toLowerCase()}.`,
-      `Read it: ${process.env.PUBLIC_URL ?? siteUrl}/admin/${job.id}`,
+      `Read it: ${appUrl()}/admin/${job.id}`,
       "Replying to this email writes to the sender.",
     ].join("\n\n"),
   });

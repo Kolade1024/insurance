@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { homeQuestions } from "./content";
+import { getContent } from "@/lib/content";
 import { Icon, type IconName } from "./icons";
-import { products } from "./products";
 import { Questions, Shell, Steps } from "./shell";
 
 const solutions: { title: string; text: string; icon: IconName; slugs: string[] }[] = [
@@ -16,13 +15,17 @@ const steps = [
   { title: "Decide in your own time", text: "Take the information away and think. You choose whether to apply." },
 ];
 
-export default function Page() {
+export default async function Page() {
+  const content = await getContent();
+  const shown = solutions
+    .map((s) => ({ ...s, products: s.slugs.flatMap((slug) => content.products.filter((p) => p.slug === slug)) }))
+    .filter((s) => s.products.length);
   return (
     <Shell
       look="home"
       current="/"
-      title="Cover for the people who count on you"
-      intro="Life and health insurance for families in Canada and the United States, explained in plain language."
+      title={content.pages.home.title}
+      intro={content.pages.home.intro}
       action={
         <>
           <Link className="btn btn-gold" href="/quote">
@@ -47,16 +50,16 @@ export default function Page() {
       <section className="block">
         <h2>What would you like to protect?</h2>
         <ul className="solutions">
-          {solutions.map((s) => (
+          {shown.map((s) => (
             <li key={s.title}>
               <Icon name={s.icon} />
               <h3>{s.title}</h3>
               <p>{s.text}</p>
               <ul>
-                {s.slugs.map((slug) => (
-                  <li key={slug}>
-                    <Link href={`/insurance/${slug}`}>
-                      {products.find((p) => p.slug === slug)?.name}
+                {s.products.map((p) => (
+                  <li key={p.slug}>
+                    <Link href={`/insurance/${p.slug}`}>
+                      {p.name}
                       <Icon name="arrowRight" />
                     </Link>
                   </li>
@@ -91,7 +94,7 @@ export default function Page() {
 
       <section className="block split" id="questions">
         <h2>Common questions</h2>
-        <Questions items={homeQuestions} />
+        <Questions items={content.questions} />
       </section>
     </Shell>
   );

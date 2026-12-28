@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   output: "standalone",
   poweredByHeader: false,
+  // Pages are small and also kept on disk, so shared hosting needs little memory for them.
+  cacheMaxMemorySize: 16 * 1024 * 1024,
   // Fixed at build time. Leaving it out, or misspelling it, keeps the site private.
   env: { SITE_MODE: process.env.SITE_MODE === "live" ? "live" : "preview" },
   experimental: {

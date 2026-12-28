@@ -1,22 +1,14 @@
-import { products } from "./products";
+import { products } from "./products.ts";
 
 /**
- * Business details. `null` means the client hasn't supplied it, and the site shows a visible
- * placeholder instead. Never fill one in with a guess.
+ * Fixed business details. Phone, licences, opening hours, page wording and everything else staff
+ * can change live in the database and are edited in /admin/content. See lib/content-fields.ts.
  */
 export const brand = {
   name: "Everora Life",
   legalName: "Everora Financial Group Inc.",
   description: "Life and health insurance for families in Canada and the United States, explained in plain language.",
-  phone: null as string | null,
-  email: null as string | null,
-  address: null as string | null,
-  hours: null as string | null,
-  privacyContact: null as string | null,
 };
-
-/** Add a line only after checking it on the regulator's own register. */
-export const licences: { region: string; holder: string; number: string; regulator: string; checkedOn: string }[] = [];
 
 export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 

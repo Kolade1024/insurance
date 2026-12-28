@@ -1,13 +1,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Bar, Footage, NotchShape } from "./chrome";
+import { getContent, menuFor } from "@/lib/content";
 import { brand } from "./content";
 import { Footer } from "./footer";
 import { Icon } from "./icons";
 import { Mark } from "./logo";
 
 /** Frame, masthead, navigation and footer around every public page. */
-export function Shell({
+export async function Shell({
   title,
   intro,
   current,
@@ -24,6 +25,8 @@ export function Shell({
   look?: "home" | "film" | "mark";
   children?: ReactNode;
 }) {
+  const content = await getContent();
+  const menu = menuFor(content);
   return (
     <>
       <a className="skip" href="#content">
@@ -33,7 +36,7 @@ export function Shell({
       <div className="sheet">
         <div className="masthead" data-look={look}>
           <div className="masthead-media">{look === "mark" ? <Mark /> : <Footage />}</div>
-          <Bar current={current} />
+          <Bar current={current} menu={menu} />
           <Link className="notch" href="/" aria-label={`${brand.name}, home page`}>
             <NotchShape />
             <span>
@@ -53,7 +56,7 @@ export function Shell({
           {children}
         </main>
       </div>
-      <Footer />
+      <Footer content={content} menu={menu} />
     </>
   );
 }
