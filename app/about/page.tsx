@@ -1,90 +1,69 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { agents } from "../agents";
 import { brand } from "../content";
-import { Avatar, Icon } from "../icons";
-import { Questions, Shell } from "../shell";
+import { Icon } from "../icons";
+import { Needed } from "../needed";
+import { Shell } from "../shell";
 
 export const metadata: Metadata = {
-  title: "About",
-  description: `${brand.name} is an independent agency. We compare carriers and work for you, not for one of them.`,
+  title: "About us",
+  description: `Who ${brand.name} is, how we work and what you can expect from us.`,
 };
 
-const money = [
-  { q: "How do you get paid?", a: "The carrier you choose pays us a commission, which is already part of your price. You don't pay us a separate fee for a quote." },
-  { q: "Do some carriers pay you more?", a: "Commissions differ, so we show you every quote we receive, not only the one we suggest. Ask your agent what we earn on any of them." },
-  { q: "What happens at renewal?", a: "If your price jumps, we compare again. If staying put is the better deal, we'll say so." },
+const promises = [
+  { title: "Plain language", text: "We explain what a policy does, what it leaves out and what it costs before you decide." },
+  { title: "No pressure", text: "Asking a question or requesting a quote doesn't commit you to anything." },
+  { title: "Licensed where you live", text: "Only an agent licensed in your province or state should advise you. Ask us for the licence number." },
+  { title: "Care with your details", text: "We ask only for what we need, and never for medical or bank details through this website." },
 ];
 
 export default function Page() {
   return (
     <Shell
-      scene="weekends"
+      look="film"
       current="/about"
-      title="We work for you, not a carrier"
-      intro={`${brand.name} is an independent agency in Texas. We don't write the policies. We read them, compare them and tell you which one fits.`}
+      title="Insurance, explained by people who listen"
+      intro={`${brand.name} helps individuals and families in Canada and the United States choose life and health insurance.`}
     >
       <section className="block statement">
         <p>
-          Most people end up with a home policy from one company, a car policy from another and a drawer
-          full of letters. We started {brand.name} to put all of it in front of <em>one person who knows your name</em>.
+          Most of us buy insurance for someone else. <em>We start by asking who that is</em>, then work back to the cover that
+          makes sense.
         </p>
       </section>
-
-      <section className="block">
-        <h2>What changes with an independent agent</h2>
-        <div className="compare-wrap">
-          <table className="compare">
-            <thead>
-              <tr>
-                <td />
-                <th scope="col">One-carrier agent</th>
-                <th scope="col">{brand.name}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">Who you can buy from</th>
-                <td>Mostly their own company</td>
-                <td>Every carrier we work with</td>
-              </tr>
-              <tr>
-                <th scope="row">When your price goes up</th>
-                <td>They look for discounts</td>
-                <td>We compare carriers again</td>
-              </tr>
-              <tr>
-                <th scope="row">If you change carrier</th>
-                <td>You get a new agent</td>
-                <td>You keep the same one</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
       <section className="block split">
-        <div>
-          <h2>How we make money</h2>
-          <p>You should know before you take our advice.</p>
-        </div>
-        <Questions items={money} />
-      </section>
-
-      <section className="block">
-        <h2>The people you&apos;ll talk to</h2>
-        <ul className="people">
-          {agents.map((a) => (
-            <li key={a.id}>
-              <Avatar variant={a.avatar} />
-              <b>{a.name}</b>
-              <span>{a.city}</span>
-            </li>
+        <h2>What you can expect</h2>
+        <dl className="covers">
+          {promises.map((p) => (
+            <div key={p.title}>
+              <dt>{p.title}</dt>
+              <dd>{p.text}</dd>
+            </div>
           ))}
-        </ul>
-        <Link className="btn btn-ink" href="/find-an-agent">
-          Find your agent <Icon name="arrowRight" />
-        </Link>
+        </dl>
+      </section>
+      <section className="block split">
+        <h2>Our story</h2>
+        <div className="stack">
+          <p>
+            <Needed>COMPANY STORY, FOUNDING YEAR AND MISSION REQUIRED</Needed>
+          </p>
+          <p>
+            <Needed>TEAM NAMES, ROLES AND APPROVED PHOTOS REQUIRED</Needed>
+          </p>
+        </div>
+      </section>
+      <section className="block split">
+        <h2>Check who you&apos;re dealing with</h2>
+        <div className="stack">
+          <p>
+            {brand.name} is a trading name of {brand.legalName} Our licence details are listed by province and state, with a
+            link to check them yourself.
+          </p>
+          <Link className="btn btn-ink" href="/licences">
+            Licences &amp; registration <Icon name="arrowRight" />
+          </Link>
+        </div>
       </section>
     </Shell>
   );

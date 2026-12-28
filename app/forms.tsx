@@ -1,264 +1,307 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { countries, CV_MAX_BYTES, forms, regions, type Field, type Kind } from "@/lib/forms";
+import { isLive } from "@/lib/site";
 import { submitForm, type FormResult } from "./actions";
-import { agents } from "./agents";
-import { BundleTotal } from "./bundle-builder";
-import { incidents } from "./claims-content";
-import { brand, policies, telHref } from "./content";
-import { Icon } from "./icons";
+import { brand, telHref } from "./content";
+import { Icon, type IconName } from "./icons";
+import { products } from "./products";
+import { Steps } from "./steps";
 
-function useForm(kind: "quote" | "claim") {
-  const [pending, setPending] = useState(false);
-  const [result, setResult] = useState<FormResult | null>(null);
-  const formRef = useRef<HTMLFormElement>(null);
-  const doneRef = useRef<HTMLDivElement>(null);
+type Errors = Record<string, string>;
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (pending) return;
-    const data = new FormData(event.currentTarget);
-    setPending(true);
-    try {
-      setResult(await submitForm(kind, data));
-    } catch {
-      setResult({ status: "failed" });
-    }
-    setPending(false);
-  }
+const iconOf = (slug: string): IconName => products.find((p) => p.slug === slug)?.icon ?? "help";
 
-  useEffect(() => {
-    if (result?.status === "invalid") {
-      formRef.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
-    } else if (result && result.status !== "failed") {
-      doneRef.current?.focus();
-    }
-  }, [result]);
-
-  return {
-    pending,
-    errors: result?.status === "invalid" ? result.errors : {},
-    failed: result?.status === "failed",
-    done: result?.status === "sent" || result?.status === "preview" ? result.status : null,
-    reset: () => setResult(null),
-    doneRef,
-    form: { ref: formRef, onSubmit, noValidate: true },
-  };
-}
-
-function Field({
-  name,
-  label,
-  error,
-  hint,
-  area,
-  ...input
-}: {
-  name: string;
-  label: string;
-  error?: string;
-  hint?: string;
-  area?: boolean;
-} & React.InputHTMLAttributes<HTMLInputElement>) {
-  const note = error ?? hint;
-  const shared = {
-    id: name,
-    name,
-    "aria-invalid": error ? true : undefined,
-    "aria-describedby": note ? `${name}-note` : undefined,
-  };
+function Note({ field, error, hint }: { field: string; error?: string; hint?: string }) {
+  if (!error && !hint) return null;
   return (
-    <div className="field" data-wide={area}>
-      <label htmlFor={name}>{label}</label>
-      {area ? <textarea rows={4} maxLength={2000} {...shared} /> : <input {...shared} {...input} />}
-      {note && (
-        <p id={`${name}-note`} data-error={Boolean(error)}>
-          {note}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function ContactFields({ errors }: { errors: Record<string, string> }) {
-  return (
-    <>
-      <Field name="name" label="Full name" autoComplete="name" error={errors.name} />
-      <Field name="zip" label="ZIP code" inputMode="numeric" maxLength={5} autoComplete="postal-code" error={errors.zip} />
-      <Field name="phone" label="Phone" type="tel" autoComplete="tel" error={errors.phone} />
-      <Field name="email" label="Email" type="email" autoComplete="email" error={errors.email} />
-      <input className="trap" name="company_site" tabIndex={-1} autoComplete="off" aria-hidden="true" />
-    </>
-  );
-}
-
-function Failed() {
-  return (
-    <p className="form-failed" role="alert">
-      That didn&apos;t go through. Your answers are still here, so try again, or call{" "}
-      <a href={telHref(brand.phone)}>{brand.phone}</a>.
+    <p className="note" id={`${field}-note`} data-error={Boolean(error)}>
+      {error ?? hint}
     </p>
   );
 }
 
-function Done({
-  status,
-  title,
-  children,
-  again,
-  onAgain,
-  focusRef,
-}: {
-  status: "sent" | "preview";
-  title: string;
-  children: ReactNode;
-  again: string;
-  onAgain: () => void;
-  focusRef: React.RefObject<HTMLDivElement | null>;
-}) {
+function Input({ field, error, preset }: { field: Field; error?: string; preset?: string }) {
+  const { name, label, type, required, options, hint } = field;
+  const described = error || hint ? `${name}-note` : undefined;
+  const text = (
+    <>
+      {label}
+      {!required && <small> (optional)</small>}
+    </>
+  );
+
+  if (type === "checks" || type === "radio") {
+    const tiles = name === "products";
+    return (
+      <fieldset className={tiles ? "tiles-field" : "choice"} aria-describedby={described}>
+        <legend>{text}</legend>
+        <div className={tiles ? "tiles" : "choices"}>
+          {options!.map((o, i) => (
+            <label key={o.value} className={tiles ? "tile" : undefined}>
+              <input
+                type={type === "checks" ? "checkbox" : "radio"}
+                name={name}
+                value={o.value}
+                defaultChecked={o.value === preset}
+                aria-invalid={error && i === 0 ? true : undefined}
+              />
+              <span>
+                {tiles && <Icon name={iconOf(o.value)} />}
+                {o.label}
+              </span>
+            </label>
+          ))}
+        </div>
+        <Note field={name} error={error} hint={hint} />
+      </fieldset>
+    );
+  }
+
+  const shared = { id: name, name, required, "aria-invalid": error ? true : undefined, "aria-describedby": described };
   return (
-    <div className="form-done" ref={focusRef} tabIndex={-1}>
-      <Icon name="shield" />
-      <h2>{status === "preview" ? "This form isn't connected yet" : title}</h2>
-      {status === "preview" ? (
-        <p>
-          Your answers passed every check, but nothing was sent. Once <code>FORM_WEBHOOK_URL</code> is
-          set, requests will be delivered and this screen will say &ldquo;{title}&rdquo;.
-        </p>
+    <div className="field" data-wide={type === "area" || type === "file"}>
+      <label htmlFor={name}>{text}</label>
+      {type === "area" ? (
+        <textarea rows={5} maxLength={3000} {...shared} />
+      ) : type === "select" ? (
+        <select defaultValue="" {...shared}>
+          <option value="">Choose</option>
+          {options!.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      ) : type === "file" ? (
+        <input type="file" accept=".pdf,.doc,.docx" {...shared} />
       ) : (
-        <p>{children}</p>
+        <input type={type} maxLength={type === "email" ? 254 : 160} autoComplete={field.autoComplete} {...shared} />
       )}
-      <button type="button" className="btn btn-ink" onClick={onAgain}>
-        {again}
-      </button>
+      <Note field={name} error={error} hint={hint} />
     </div>
   );
 }
 
-/** Reads ?policies=home,auto and ?agent=austin so links can arrive with answers filled in. */
-export function QuoteForm() {
-  const params = useSearchParams();
-  const [chosen, setChosen] = useState<string[]>(() => {
-    const asked = params.get("policies")?.split(",") ?? [];
-    return policies.filter((p) => asked.includes(p.slug)).map((p) => p.slug);
-  });
-  const agent = agents.find((a) => a.id === params.get("agent"));
-  const { pending, errors, failed, done, reset, doneRef, form } = useForm("quote");
+function Where({ errors }: { errors: Errors }) {
+  const [country, setCountry] = useState("");
+  const regionLabel = country === "US" ? "State" : country === "CA" ? "Province or territory" : "Province or state";
+  return (
+    <>
+      <div className="field">
+        <label htmlFor="country">Country</label>
+        <select
+          id="country"
+          name="country"
+          required
+          autoComplete="country"
+          value={country}
+          onChange={(e) => setCountry(e.target.value)}
+          aria-invalid={errors.country ? true : undefined}
+          aria-describedby={errors.country ? "country-note" : undefined}
+        >
+          <option value="">Choose</option>
+          {countries.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+        <Note field="country" error={errors.country} />
+      </div>
+      <div className="field">
+        <label htmlFor="region">{regionLabel}</label>
+        <select
+          key={country}
+          id="region"
+          name="region"
+          required
+          defaultValue=""
+          disabled={!country}
+          aria-invalid={errors.region ? true : undefined}
+          aria-describedby={errors.region ? "region-note" : undefined}
+        >
+          <option value="">{country ? "Choose" : "Choose a country first"}</option>
+          {(regions[country] ?? []).map((r) => (
+            <option key={r}>{r}</option>
+          ))}
+        </select>
+        <Note field="region" error={errors.region} />
+      </div>
+    </>
+  );
+}
 
-  if (done)
+const problems = {
+  failed: "That didn't go through. Your answers are still here, so please try again in a moment.",
+  limited: "We've had several requests from this connection. Your answers are still here, so please try again in an hour.",
+};
+
+export function EnquiryForm({
+  kind,
+  aboutTitle,
+  next,
+  preset,
+}: {
+  kind: Kind;
+  aboutTitle: string;
+  next: { title: string; text: string }[];
+  /** An answer to tick in advance. */
+  preset?: string;
+}) {
+  const [pending, setPending] = useState(false);
+  const [result, setResult] = useState<FormResult | null>(null);
+  const busy = useRef(false);
+  /** One per filled-in form. Sending the same form twice, even after a lost connection, saves it once. */
+  const attempt = useRef({ key: "", started: 0 });
+  const formRef = useRef<HTMLFormElement>(null);
+  const doneRef = useRef<HTMLDivElement>(null);
+  const errors: Errors = result?.status === "invalid" ? result.errors : {};
+  const form = forms[kind];
+
+  const begin = () => {
+    attempt.current = { key: crypto.randomUUID(), started: Date.now() };
+  };
+  useEffect(begin, []);
+
+  useEffect(() => {
+    if (result?.status === "invalid") formRef.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+    if (result?.status === "sent") doneRef.current?.focus();
+  }, [result]);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy.current) return;
+    const data = new FormData(event.currentTarget);
+    const cv = data.get("cv");
+    if (cv instanceof File && cv.size > CV_MAX_BYTES) {
+      setResult({ status: "invalid", errors: { cv: "This file is over 5 MB. Choose a smaller one." } });
+      return;
+    }
+    busy.current = true;
+    setPending(true);
+    try {
+      const { key, started } = attempt.current;
+      setResult(await submitForm(kind, key, (Date.now() - started) / 1000, data));
+    } catch {
+      setResult({ status: "failed" });
+    }
+    busy.current = false;
+    setPending(false);
+  }
+
+  if (result?.status === "sent")
     return (
-      <Done status={done} title="Request sent" again="Start another quote" onAgain={reset} focusRef={doneRef}>
-        {agent ? agent.name : "A licensed agent"} will compare carriers and get back to you within one
-        working day.
-      </Done>
+      <div className="form-done" ref={doneRef} tabIndex={-1}>
+        <Icon name="check" />
+        <h2>Thank you. We have your request.</h2>
+        <p>
+          Your reference is <b className="reference">{result.reference}</b>. {form.done} We&apos;re also sending a confirmation
+          to your email address.
+        </p>
+        <button
+          type="button"
+          className="btn btn-ink"
+          onClick={() => {
+            begin();
+            setResult(null);
+          }}
+        >
+          Send another
+        </button>
+      </div>
     );
 
   return (
-    <form className="quote-form" {...form}>
+    // method="post" keeps answers out of the address bar if the page hasn't finished loading.
+    <form className="enquiry" ref={formRef} method="post" onSubmit={onSubmit} noValidate aria-busy={pending}>
       <div>
-        <fieldset aria-describedby={errors.policies && "policies-note"}>
-          <legend>What should we cover?</legend>
-          <div className="tiles">
-            {policies.map((p, i) => (
-              <label key={p.slug} className="tile">
-                <input
-                  type="checkbox"
-                  name="policies"
-                  value={p.slug}
-                  checked={chosen.includes(p.slug)}
-                  aria-invalid={i === 0 && errors.policies ? true : undefined}
-                  onChange={(e) =>
-                    setChosen((now) =>
-                      e.target.checked ? [...now, p.slug] : now.filter((slug) => slug !== p.slug),
-                    )
-                  }
-                />
-                <span>
-                  <Icon name={p.icon} />
-                  {p.label}
-                </span>
-              </label>
+        {!isLive && (
+          <p className="test-note">
+            <b>Test form.</b> This is a private preview. Please use made-up details, not real ones.
+          </p>
+        )}
+        <noscript>
+          <p className="test-note">This form needs JavaScript. Please turn it on, or contact us another way.</p>
+        </noscript>
+        <section>
+          <h2>{aboutTitle}</h2>
+          <div className="fields">
+            {form.about.map((f) => (
+              <Input key={f.name} field={f} error={errors[f.name]} preset={f.name === "products" ? preset : undefined} />
             ))}
           </div>
-          {errors.policies && (
-            <p className="field-error" id="policies-note">
-              {errors.policies}
+        </section>
+        <section>
+          <h2>Your details</h2>
+          <div className="fields">
+            {form.contact.map((f) => (
+              <Input key={f.name} field={f} error={errors[f.name]} />
+            ))}
+            <Where errors={errors} />
+          </div>
+          <input className="trap" name="company_site" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+          <div className="consent">
+            <label>
+              <input
+                type="checkbox"
+                name="consent"
+                value="yes"
+                required
+                aria-invalid={errors.consent ? true : undefined}
+                aria-describedby={errors.consent ? "consent-note" : undefined}
+              />
+              <span>
+                I agree that {brand.name} may contact me by phone or email about this request. See our{" "}
+                <Link href="/privacy">privacy page</Link>.
+              </span>
+            </label>
+            <Note field="consent" error={errors.consent} />
+          </div>
+        </section>
+        <button className="btn btn-gold" aria-disabled={pending}>
+          {pending && <span className="spinner" aria-hidden="true" />}
+          {pending ? "Sending" : form.submit}
+        </button>
+        <div role="alert">
+          {(result?.status === "failed" || result?.status === "limited") && !pending && (
+            <p className="form-failed">
+              {problems[result.status]}
+              {brand.phone && (
+                <>
+                  {" "}
+                  You can also call <a href={telHref(brand.phone)}>{brand.phone}</a>.
+                </>
+              )}
             </p>
           )}
-        </fieldset>
-
-        <fieldset>
-          <legend>Where do we send it?</legend>
-          <div className="fields">
-            <ContactFields errors={errors} />
-            <Field name="notes" label="Anything we should know? (optional)" area />
-          </div>
-        </fieldset>
-
-        <fieldset className="choice">
-          <legend>How should we reach you?</legend>
-          <label>
-            <input type="radio" name="contactBy" value="phone" defaultChecked /> <span>Call me</span>
-          </label>
-          <label>
-            <input type="radio" name="contactBy" value="email" /> <span>Email me</span>
-          </label>
-        </fieldset>
-        {agent && <input type="hidden" name="agent" value={agent.id} />}
+          {result?.status === "invalid" && !pending && <p className="form-failed">Please check the highlighted answers.</p>}
+        </div>
       </div>
-
       <aside>
-        <BundleTotal chosen={policies.filter((p) => chosen.includes(p.slug))}>
-          <button className="btn btn-amber" aria-disabled={pending}>
-            {pending ? "Sending…" : "Request my quote"}
-          </button>
-          <p className="total-note">
-            {agent ? `Goes to ${agent.name} in ${agent.city}. ` : ""}We use your details to prepare this
-            quote and nothing else.
-          </p>
-          {failed && <Failed />}
-        </BundleTotal>
+        <h2>What happens next</h2>
+        <Steps items={next} />
       </aside>
     </form>
   );
 }
 
-export function ClaimForm({ incident, onIncident }: { incident: string; onIncident: (id: string) => void }) {
-  const { pending, errors, failed, done, reset, doneRef, form } = useForm("claim");
-  if (done)
-    return (
-      <Done status={done} title="Claim report sent" again="Report something else" onAgain={reset} focusRef={doneRef}>
-        An agent will call you to go through it and open the claim with your carrier.
-      </Done>
-    );
+/** Reads ?product=term-life so product pages can link here with it already ticked. */
+export function QuoteForm() {
+  const product = useSearchParams().get("product") ?? undefined;
   return (
-    <form className="claim-form" {...form}>
-      <div className="fields">
-        <div className="field">
-          <label htmlFor="incident">What happened?</label>
-          <select id="incident" name="incident" value={incident} onChange={(e) => onIncident(e.target.value)}>
-            {incidents.map((i) => (
-              <option key={i.id} value={i.id}>
-                {i.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <Field name="date" label="When did it happen?" type="date" error={errors.date} />
-        <ContactFields errors={errors} />
-        <Field
-          name="notes"
-          label="Tell us about it"
-          hint="Leave out Social Security, bank and card numbers."
-          error={errors.notes}
-          area
-        />
-      </div>
-      {failed && <Failed />}
-      <button className="btn btn-ink" aria-disabled={pending}>
-        {pending ? "Sending…" : "Send claim report"}
-      </button>
-    </form>
+    <EnquiryForm
+      kind="quote"
+      aboutTitle="Your cover"
+      preset={product}
+      next={[
+        { title: "You get a reference", text: "We confirm by email that your request arrived." },
+        { title: "An agent contacts you", text: "They'll ask about your needs and answer your questions." },
+        { title: "You compare and decide", text: "There's no obligation to buy." },
+      ]}
+    />
   );
 }

@@ -2,43 +2,60 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { brand, nav, telHref } from "./content";
+import { nav } from "./content";
 import { Icon } from "./icons";
 
-/** Navigation over the footage, shared by the home page and every inner page. */
+/** Navigation over the masthead. One panel is open at a time. */
 export function Bar({ current }: { current?: string }) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const ref = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (!menuOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
-    const onPointer = (e: PointerEvent) =>
-      !menuRef.current?.contains(e.target as Node) && setMenuOpen(false);
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      ref.current?.querySelector<HTMLElement>("[aria-expanded=true]")?.focus();
+      setOpen(null);
+    };
+    const onPointer = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(null);
     window.addEventListener("keydown", onKey);
     window.addEventListener("pointerdown", onPointer);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerdown", onPointer);
     };
-  }, [menuOpen]);
+  }, [open]);
 
-  const currentOf = (href: string) => (href === current ? "page" : undefined);
+  const toggle = (name: string) => setOpen((now) => (now === name ? null : name));
+  const link = (item: { label: string; href: string }) => (
+    <Link key={item.href} href={item.href} aria-current={item.href === current ? "page" : undefined} onClick={() => setOpen(null)}>
+      {item.label}
+    </Link>
+  );
 
   return (
-    <header className="bar">
+    <header className="bar" ref={ref}>
       <nav className="bar-links" aria-label="Main">
-        {nav.map((item) => (
-          <Link key={item.label} className="pill" href={item.href} aria-current={currentOf(item.href)}>
-            {item.label}
-          </Link>
+        {nav.map((group) => (
+          <div key={group.label} className="bar-group">
+            <button
+              type="button"
+              className="pill"
+              aria-expanded={open === group.label}
+              aria-controls={`nav-${group.label}`}
+              data-current={group.items.some((i) => i.href === current)}
+              onClick={() => toggle(group.label)}
+            >
+              {group.label}
+              <Icon name="chevron" />
+            </button>
+            <div id={`nav-${group.label}`} className="menu" data-open={open === group.label} inert={open !== group.label}>
+              {group.items.map(link)}
+            </div>
+          </div>
         ))}
       </nav>
-      <div className="bar-actions" ref={menuRef}>
-        <a className="pill pill-phone" href={telHref(brand.phone)} aria-label={`Call ${brand.phone}`}>
-          <Icon name="phone" />
-          <span>{brand.phone}</span>
-        </a>
+      <div className="bar-actions">
         <Link className="quote" href="/quote">
           Get a quote
           <span>
@@ -48,25 +65,24 @@ export function Bar({ current }: { current?: string }) {
         <button
           type="button"
           className="menu-button"
-          aria-expanded={menuOpen}
+          aria-expanded={open === "all"}
           aria-controls="menu"
-          aria-label={menuOpen ? "Close menu" : "Open menu"}
-          onClick={() => setMenuOpen((open) => !open)}
+          aria-label={open === "all" ? "Close menu" : "Open menu"}
+          onClick={() => toggle("all")}
         >
-          <Icon name={menuOpen ? "close" : "menu"} />
+          <Icon name={open === "all" ? "close" : "menu"} />
         </button>
-        <div id="menu" className="menu" data-open={menuOpen} inert={!menuOpen}>
-          {[{ label: "Home", href: "/" }, ...nav, { label: "Get a quote", href: "/quote" }].map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              aria-current={currentOf(item.href)}
-              onClick={() => setMenuOpen(false)}
-            >
-              {item.label}
-            </Link>
+        <nav id="menu" aria-label="All pages" className="menu menu-all" data-open={open === "all"} inert={open !== "all"}>
+          {nav.map((group) => (
+            <div key={group.label}>
+              <h2>{group.label}</h2>
+              {group.items.map(link)}
+            </div>
           ))}
-        </div>
+          <Link className="btn btn-gold" href="/quote" onClick={() => setOpen(null)}>
+            Get a quote
+          </Link>
+        </nav>
       </div>
     </header>
   );
@@ -80,8 +96,8 @@ export function NotchShape() {
   );
 }
 
-/** Looping clip behind an inner page's headline. Stays on its first frame under reduced motion. */
-export function Footage({ scene, focus }: { scene: string; focus: number }) {
+/** Looping clip behind a headline. Stays on its first frame under reduced motion. */
+export function Footage() {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const video = ref.current!;
@@ -94,16 +110,6 @@ export function Footage({ scene, focus }: { scene: string; focus: number }) {
     return () => observer.disconnect();
   }, []);
   return (
-    <video
-      ref={ref}
-      src={`/media/${scene}.mp4`}
-      poster={`/media/${scene}.jpg`}
-      style={{ objectPosition: `${focus * 100}% 60%` }}
-      muted
-      loop
-      playsInline
-      preload="metadata"
-      aria-hidden="true"
-    />
+    <video ref={ref} src="/media/family.mp4" poster="/media/family.jpg" muted loop playsInline preload="metadata" aria-hidden="true" />
   );
 }

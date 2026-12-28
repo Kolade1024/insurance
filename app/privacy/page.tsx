@@ -1,24 +1,39 @@
 import type { Metadata } from "next";
 import { brand } from "../content";
+import { Needed } from "../needed";
 import { Shell } from "../shell";
 
-export const metadata: Metadata = { title: "Privacy" };
+export const metadata: Metadata = { title: "Privacy", description: `What ${brand.name} collects through this website, why, and your choices.` };
 
-// Starter text. It describes what this template does, not your business. Have a lawyer complete it.
+// Describes what this website actually does. A lawyer must complete it before launch.
 export default function Page() {
   return (
-    <Shell compact scene="home" title="Privacy" intro="What we collect, why we need it, and how to have it removed.">
+    <Shell title="Privacy" intro="What we collect, why we need it and how to have it removed.">
       <article className="block prose">
+        <p>
+          <Needed>DRAFT FOR LEGAL REVIEW BEFORE LAUNCH</Needed>
+        </p>
         <h2>What we collect</h2>
-        <p>When you ask for a quote or report a claim, we collect what you type into the form: your name, phone number, email address, ZIP code, the policies you chose and any notes.</p>
+        <p>We collect what you enter in a form: your name, email address, phone number, province or state, and your answers. Job applicants also send a CV.</p>
+        <p>Please don&apos;t send medical details, Social Insurance or Social Security numbers, or bank details through this website.</p>
         <h2>How we use it</h2>
-        <p>We use it to prepare your quote, to open your claim, and to contact you about either one.</p>
+        <p>We use it to answer your request, connect you with an agent or consider your application. We don&apos;t sell it.</p>
         <h2>Who sees it</h2>
-        <p>Your agent, and the carriers asked to price your policies or handle your claim. We don&apos;t sell your details.</p>
-        <h2>Cookies</h2>
-        <p>This site doesn&apos;t set advertising or analytics cookies.</p>
+        <p>Our staff, and the agent who handles your request. Our hosting and email providers store and deliver it for us, and may do so outside your province, state or country.</p>
+        <p>
+          <Needed>LIST OF SERVICE PROVIDERS AND STORAGE LOCATIONS REQUIRED</Needed>
+        </p>
+        <h2>How long we keep it</h2>
+        <p>
+          <Needed>RETENTION PERIOD FOR REQUESTS AND CVS REQUIRED</Needed>
+        </p>
+        <h2>Cookies and spam protection</h2>
+        <p>This website doesn&apos;t set advertising or analytics cookies. When you send a form, we keep a scrambled version of your internet address for about a day, to limit spam.</p>
         <h2>Your choices</h2>
-        <p>Ask for a copy of your details, a correction or a deletion at <a href={`mailto:${brand.email}`}>{brand.email}</a>. Insurance law may require us to keep some records for a set time.</p>
+        <p>
+          You can ask for a copy of your details, a correction or a deletion. Contact {brand.privacyContact ?? <Needed>PRIVACY CONTACT REQUIRED</Needed>}. The
+          law may require us to keep some records.
+        </p>
       </article>
     </Shell>
   );

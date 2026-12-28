@@ -1,46 +1,49 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { policies, priceOf } from "../../content";
 import { Icon } from "../../icons";
-import { policyPages } from "../../policies";
+import { Needed } from "../../needed";
+import { products } from "../../products";
 import { Questions, Shell } from "../../shell";
 
 export function generateStaticParams() {
-  return policies.map(({ slug }) => ({ slug }));
+  return products.map(({ slug }) => ({ slug }));
 }
 
 async function load(params: Promise<{ slug: string }>) {
   const { slug } = await params;
-  const policy = policies.find((p) => p.slug === slug);
-  if (!policy) notFound();
-  return { policy, page: policyPages[policy.slug] };
+  return products.find((p) => p.slug === slug) ?? notFound();
 }
 
 export async function generateMetadata({ params }: PageProps<"/insurance/[slug]">): Promise<Metadata> {
-  const { policy, page } = await load(params);
-  return { title: `${policy.label} insurance`, description: page.intro };
+  const product = await load(params);
+  return { title: `${product.name} insurance`, description: product.intro };
 }
 
 export default async function Page({ params }: PageProps<"/insurance/[slug]">) {
-  const { policy, page } = await load(params);
-  const others = policies.filter((p) => p !== policy);
+  const product = await load(params);
   return (
     <Shell
-      scene={page.scene}
-      current="/insurance"
-      title={page.headline}
-      intro={page.intro}
+      look="film"
+      current={`/insurance/${product.slug}`}
+      title={product.headline}
+      intro={product.intro}
       action={
-        <Link className="btn btn-amber" href={`/quote?policies=${policy.slug}`}>
-          {policy.label} from ${policy.price}/mo <Icon name="arrowRight" />
+        <Link className="btn btn-gold" href={`/quote?product=${product.slug}`}>
+          Ask about {product.name.toLowerCase()} <Icon name="arrowRight" />
         </Link>
       }
     >
+      {!product.confirmed && (
+        <p className="block notice">
+          <Needed>{`CLIENT TO CONFIRM ${product.name.toUpperCase()} IS OFFERED IN CANADA, THE US OR BOTH`}</Needed>
+        </p>
+      )}
+
       <section className="block split">
-        <h2>What it pays for</h2>
+        <h2>What it can help with</h2>
         <dl className="covers">
-          {page.covers.map((c) => (
+          {product.covers.map((c) => (
             <div key={c.title}>
               <dt>{c.title}</dt>
               <dd>{c.text}</dd>
@@ -51,9 +54,9 @@ export default async function Page({ params }: PageProps<"/insurance/[slug]">) {
 
       <section className="block pair">
         <div>
-          <h2>What it leaves out</h2>
+          <h2>What to watch for</h2>
           <ul>
-            {page.excludes.map((item) => (
+            {product.limits.map((item) => (
               <li key={item}>
                 <Icon name="close" />
                 {item}
@@ -62,9 +65,9 @@ export default async function Page({ params }: PageProps<"/insurance/[slug]">) {
           </ul>
         </div>
         <div>
-          <h2>What sets your price</h2>
+          <h2>What affects the price</h2>
           <ul>
-            {page.price.map((item) => (
+            {product.price.map((item) => (
               <li key={item}>
                 <Icon name="check" />
                 {item}
@@ -75,22 +78,23 @@ export default async function Page({ params }: PageProps<"/insurance/[slug]">) {
       </section>
 
       <section className="block split">
-        <h2>Questions we hear</h2>
-        <Questions items={page.questions} />
+        <h2>Common questions</h2>
+        <Questions items={product.questions} />
       </section>
 
       <section className="block">
-        <h2>Add a second policy, save {priceOf([policy, others[0]]).percent}%</h2>
+        <h2>Other kinds of cover</h2>
         <ul className="others">
-          {others.map((p) => (
-            <li key={p.slug}>
-              <Link href={`/insurance/${p.slug}`}>
-                <Icon name={p.icon} />
-                <b>{p.label}</b>
-                <span>${p.price}/mo</span>
-              </Link>
-            </li>
-          ))}
+          {products
+            .filter((p) => p !== product)
+            .map((p) => (
+              <li key={p.slug}>
+                <Link href={`/insurance/${p.slug}`}>
+                  <Icon name={p.icon} />
+                  <b>{p.name}</b>
+                </Link>
+              </li>
+            ))}
         </ul>
       </section>
     </Shell>

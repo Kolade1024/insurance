@@ -1,62 +1,57 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Bar, Footage, NotchShape } from "./chrome";
-import { brand, scenes } from "./content";
+import { brand } from "./content";
 import { Footer } from "./footer";
 import { Icon } from "./icons";
+import { Mark } from "./logo";
 
-/** Frame, footage, navigation and footer around every page except the home page. */
+/** Frame, masthead, navigation and footer around every public page. */
 export function Shell({
-  scene,
   title,
   intro,
   current,
   action,
-  compact = false,
+  look = "mark",
   children,
 }: {
-  scene: "home" | "drive" | "weekends" | "family";
   title: string;
-  intro: string;
+  intro: ReactNode;
   /** The nav link to mark as the current page. */
   current?: string;
   action?: ReactNode;
-  compact?: boolean;
+  /** "home" fills the screen with footage, "film" uses a shorter strip, "mark" is plain black. */
+  look?: "home" | "film" | "mark";
   children?: ReactNode;
 }) {
-  const { focus } = scenes.find((s) => s.id === scene)!;
   return (
     <>
-      <div
-        className="sheet-backdrop"
-        aria-hidden="true"
-        style={{ backgroundImage: `url(/media/${scene}-blur.jpg)` }}
-      />
+      <a className="skip" href="#content">
+        Skip to content
+      </a>
+      <div className="sheet-backdrop" aria-hidden="true" style={{ backgroundImage: "url(/media/family-blur.jpg)" }} />
       <div className="sheet">
-        <div className="masthead" data-compact={compact}>
-          <div className="masthead-media">
-            <Footage scene={scene} focus={focus} />
-          </div>
+        <div className="masthead" data-look={look}>
+          <div className="masthead-media">{look === "mark" ? <Mark /> : <Footage />}</div>
           <Bar current={current} />
           <Link className="notch" href="/" aria-label={`${brand.name}, home page`}>
             <NotchShape />
             <span>
-              <Icon name="shield" />
+              <Mark />
               {brand.name}
             </span>
           </Link>
           <div className="masthead-copy">
-            <h1>
-              {title}
-              <i>.</i>
-            </h1>
+            <h1>{title}</h1>
             <div>
               <p>{intro}</p>
-              {action}
+              {action && <div className="actions">{action}</div>}
             </div>
           </div>
         </div>
-        <main>{children}</main>
+        <main id="content" tabIndex={-1}>
+          {children}
+        </main>
       </div>
       <Footer />
     </>
@@ -78,3 +73,5 @@ export function Questions({ items }: { items: { q: string; a: string }[] }) {
     </div>
   );
 }
+
+export { Steps } from "./steps";

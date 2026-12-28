@@ -5,19 +5,14 @@ import { Shell } from "../shell";
 
 export const metadata: Metadata = {
   title: "Get a quote",
-  description: "Choose your policies and a licensed agent will compare carriers for you.",
+  description: "Tell us what you'd like to protect and how to reach you. It doesn't commit you to anything.",
 };
 
 export default function Page() {
   return (
-    <Shell
-      compact
-      scene="weekends"
-      title="Get a quote"
-      intro="Choose your policies and tell us where to reach you. An agent does the comparing."
-    >
+    <Shell current="/quote" title="Get a quote" intro="Tell us what you'd like to protect and how to reach you. It doesn't commit you to anything.">
       <section className="block" aria-label="Quote request">
-        <Suspense fallback={<div className="quote-wait" />}>
+        <Suspense fallback={<div className="form-wait" />}>
           <QuoteForm />
         </Suspense>
       </section>

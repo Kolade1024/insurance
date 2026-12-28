@@ -1,71 +1,56 @@
 "use server";
 
-import { policies } from "./content";
-import { incidents } from "./claims-content";
+import { after } from "next/server";
+import { removeCv, saveCv } from "@/lib/cv";
+import { cvType } from "@/lib/cv-type";
+import { CV_MAX_BYTES, kinds, validate, type Kind } from "@/lib/forms";
+import { overLimit } from "@/lib/limits";
+import { findByKey, save, sendEmails } from "@/lib/submissions";
 
 export type FormResult =
+  | { status: "sent"; reference: string }
   | { status: "invalid"; errors: Record<string, string> }
-  /** "preview" means no destination is configured, so nothing left this server. */
-  | { status: "sent" | "preview" | "failed" };
+  | { status: "failed" | "limited" };
 
-const MAX = 2000;
+/** Receives all five public forms. */
+export async function submitForm(kind: Kind, submissionKey: string, seconds: number, form: FormData): Promise<FormResult> {
+  if (!kinds.includes(kind) || !/^[0-9a-f-]{36}$/.test(String(submissionKey)) || !(form instanceof FormData)) return { status: "failed" };
 
-/**
- * Receives the quote and claim forms and forwards them as JSON to FORM_WEBHOOK_URL
- * (Zapier, Make, a CRM, or your own endpoint).
- */
-export async function submitForm(kind: "quote" | "claim", form: FormData): Promise<FormResult> {
-  const text = (name: string) => {
-    const value = form.get(name);
-    return typeof value === "string" ? value.trim().slice(0, MAX) : "";
-  };
+  const { errors, clean } = validate(kind, form);
 
-  // Hidden from people. Only bots fill it in, and they get no hint that it was ignored.
-  if (text("company_site")) return { status: "sent" };
-
-  const data: Record<string, string | string[]> = {
-    name: text("name"),
-    phone: text("phone"),
-    email: text("email"),
-    zip: text("zip"),
-    notes: text("notes"),
-  };
-  const errors: Record<string, string> = {};
-
-  if (!data.name) errors.name = "Enter your name.";
-  if (text("phone").replace(/\D/g, "").length < 10) errors.phone = "Enter a 10-digit phone number.";
-  if (!/^\S+@\S+\.\S+$/.test(text("email"))) errors.email = "Enter an email address like name@example.com.";
-  if (!/^\d{5}$/.test(text("zip"))) errors.zip = "Enter a 5-digit ZIP code.";
-
-  if (kind === "quote") {
-    const known = new Set(policies.map((p) => p.slug));
-    const chosen = form.getAll("policies").map(String).filter((slug) => known.has(slug));
-    if (!chosen.length) errors.policies = "Choose at least one policy.";
-    data.policies = chosen;
-    data.contactBy = text("contactBy") === "email" ? "email" : "phone";
-    data.agent = text("agent");
-  } else {
-    if (!incidents.some((i) => i.id === text("incident"))) errors.incident = "Choose what happened.";
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(text("date"))) errors.date = "Enter the date it happened.";
-    if (!data.notes) errors.notes = "Tell us what happened in a sentence or two.";
-    data.incident = text("incident");
-    data.date = text("date");
+  let cv: { bytes: Uint8Array; name: string; type: NonNullable<ReturnType<typeof cvType>> } | null = null;
+  if (kind === "job-application") {
+    const file = form.get("cv");
+    if (!(file instanceof File) || !file.size) errors.cv = "Attach your CV.";
+    else if (file.size > CV_MAX_BYTES) errors.cv = "This file is over 5 MB. Choose a smaller one.";
+    else {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const type = cvType(file.name, bytes);
+      if (type) cv = { bytes, type, name: file.name.replace(/[^\p{L}\p{N} ._()-]/gu, "_").slice(-120) };
+      else errors.cv = "Choose a PDF or Word file.";
+    }
   }
-
   if (Object.keys(errors).length) return { status: "invalid", errors };
 
-  const url = process.env.FORM_WEBHOOK_URL;
-  if (!url) return { status: "preview" };
+  // Bots fill the hidden field, or answer faster than anyone can read. A person caught by mistake sees an error and can retry.
+  // Checked last, so pressing Send early on an unfinished form still shows what is missing.
+  if (form.get("company_site") || !(Number(seconds) >= 3)) return { status: "failed" };
 
+  let stored: string | null = null;
   try {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind, ...data }),
-      signal: AbortSignal.timeout(10_000),
-    });
-    return { status: response.ok ? "sent" : "failed" };
-  } catch {
+    const earlier = await findByKey(submissionKey);
+    if (earlier) return { status: "sent", reference: earlier };
+    if (await overLimit("form")) return { status: "limited" };
+
+    if (cv) stored = await saveCv(cv.bytes);
+    const { reference, job } = await save(kind, submissionKey, clean, cv && stored ? { file: stored, name: cv.name, type: cv.type } : null);
+    // The request is saved by now, so a slow or broken mail server can't lose it.
+    if (job) after(() => sendEmails(job));
+    else if (stored) await removeCv(stored);
+    return { status: "sent", reference };
+  } catch (error) {
+    if (stored) await removeCv(stored);
+    console.error("Form could not be saved:", (error as Error).message);
     return { status: "failed" };
   }
 }

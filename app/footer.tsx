@@ -1,64 +1,61 @@
 import Link from "next/link";
 import { NotchShape } from "./chrome";
-import { brand, nav, policies, telHref } from "./content";
+import { brand, licences, nav, telHref } from "./content";
 import { Icon } from "./icons";
+import { Mark } from "./logo";
+import { Needed } from "./needed";
 
 export function Footer() {
   return (
     <footer className="foot">
       <div className="foot-top">
-        <p className="foot-line">
-          One life, every policy<i>.</i>
-        </p>
-        <div className="foot-actions">
-          <Link className="btn btn-amber" href="/quote">
+        <p className="foot-line">For the people who count on you</p>
+        <div className="actions">
+          <Link className="btn btn-gold" href="/quote">
             Get a quote <Icon name="arrowRight" />
           </Link>
-          <a className="btn btn-line" href={telHref(brand.phone)}>
-            <Icon name="phone" /> {brand.phone}
-          </a>
+          <Link className="btn btn-line" href="/find-an-agent">
+            Find an agent
+          </Link>
         </div>
       </div>
 
       <div className="foot-links">
-        <nav aria-label="Policies" className="foot-policies">
-          <h2>Insurance</h2>
-          <ul>
-            {policies.map((p) => (
-              <li key={p.slug}>
-                <Link href={`/insurance/${p.slug}`}>{p.label}</Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <nav aria-label="Company">
-          <h2>Company</h2>
-          <ul>
-            {nav.slice(1).map((item) => (
-              <li key={item.href}>
-                <Link href={item.href}>{item.label}</Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        {nav.map((group) => (
+          <nav key={group.label} aria-label={`${group.label}, footer`}>
+            <h2>{group.label}</h2>
+            <ul>
+              {group.items.map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href}>{item.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
         <div>
           <h2>Talk to us</h2>
-          <ul>
-            <li>
-              <a href={`mailto:${brand.email}`}>{brand.email}</a>
-            </li>
-            <li>{brand.hours}</li>
+          <ul className="foot-contact">
+            <li>{brand.phone ? <a href={telHref(brand.phone)}>{brand.phone}</a> : <Needed>PHONE NUMBER REQUIRED</Needed>}</li>
+            <li>{brand.email ? <a href={`mailto:${brand.email}`}>{brand.email}</a> : <Needed>EMAIL REQUIRED</Needed>}</li>
+            <li>{brand.address ?? <Needed>OFFICE ADDRESS REQUIRED</Needed>}</li>
           </ul>
         </div>
       </div>
 
       <div className="foot-legal">
-        <p>
-          {brand.name} is an independent insurance agency, not an insurance company. Prices shown are
-          examples. Your price depends on your details and the carrier&apos;s approval.
-        </p>
-        <p>
-          © {brand.name}
+        <div>
+          <p>
+            {brand.name} is a trading name of {brand.legalName}{" "}
+            {licences.length === 0 && <Needed>VERIFIED LICENCE NUMBER REQUIRED</Needed>}
+          </p>
+          <p>
+            This website gives general information. It isn&apos;t advice or an offer of insurance. What&apos;s available
+            depends on where you live and on the insurer&apos;s approval.
+          </p>
+        </div>
+        <p className="foot-small">
+          <Link href="/licences">Licences</Link>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
         </p>
@@ -67,7 +64,7 @@ export function Footer() {
       <a className="foot-notch" href="#" aria-label="Back to top">
         <NotchShape />
         <span>
-          <Icon name="shield" />
+          <Mark />
           {brand.name}
         </span>
       </a>
