@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { getContent } from "@/lib/content";
 import { brand } from "../content";
-import { Needed } from "../needed";
 import { Shell } from "../shell";
 
 export const metadata: Metadata = {
@@ -9,13 +9,10 @@ export const metadata: Metadata = {
   description: `Where ${brand.name} is licensed, and how to check a licence with the regulator.`,
 };
 
-const empty = [
-  { region: "Canada", need: "VERIFIED LICENCE NUMBER REQUIRED" },
-  { region: "United States", need: "VERIFIED LICENCE NUMBER REQUIRED" },
-];
-
 export default async function Page() {
   const { licences, contact } = await getContent();
+  // Nothing links here until a licence is added in the staff area.
+  if (!licences.length) notFound();
   return (
     <Shell
       current="/licences"
@@ -43,15 +40,6 @@ export default async function Page() {
                   <td data-label="Regulator">{l.regulator}</td>
                 </tr>
               ))}
-              {licences.length === 0 &&
-                empty.map((e) => (
-                  <tr key={e.region}>
-                    <th scope="row">{e.region}</th>
-                    <td data-label="Licence holder"><Needed>LICENCE HOLDER REQUIRED</Needed></td>
-                    <td data-label="Licence number"><Needed>{e.need}</Needed></td>
-                    <td data-label="Regulator"><Needed>REGULATOR REQUIRED</Needed></td>
-                  </tr>
-                ))}
             </tbody>
           </table>
         </div>
@@ -60,9 +48,7 @@ export default async function Page() {
         <h2>Company registration</h2>
         <div className="stack">
           <p>Legal name: {brand.legalName}</p>
-          <p>
-            {contact.registration || <Needed>REGISTRATION NUMBER AND JURISDICTION REQUIRED</Needed>}
-          </p>
+          {contact.registration && <p>{contact.registration}</p>}
         </div>
       </section>
       <section className="block split">

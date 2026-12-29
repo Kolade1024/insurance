@@ -923,6 +923,9 @@ main:focus {
   font-size: 17px;
   line-height: 1.6;
 }
+.block.prose p {
+  color: var(--ink);
+}
 .prose a {
   text-decoration: underline;
   text-underline-offset: 3px;

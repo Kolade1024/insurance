@@ -7,11 +7,12 @@ import { removeUpload, saveUpload } from "@/lib/uploads";
 import { cvType } from "@/lib/cv-type";
 import { CV_MAX_BYTES, kinds, validate, type Kind } from "@/lib/forms";
 import { overLimit } from "@/lib/limits";
+import { mailReady } from "@/lib/mail";
 import { helpsIn } from "@/lib/profiles";
 import { findByKey, save, sendEmails } from "@/lib/submissions";
 
 export type FormResult =
-  | { status: "sent"; reference: string }
+  | { status: "sent"; reference: string; mailed: boolean }
   | { status: "invalid"; errors: Record<string, string> }
   | { status: "failed" | "limited" };
 
@@ -48,7 +49,7 @@ export async function submitForm(kind: Kind, submissionKey: string, seconds: num
   let stored: string | null = null;
   try {
     const earlier = await findByKey(submissionKey);
-    if (earlier) return { status: "sent", reference: earlier };
+    if (earlier) return { status: "sent", reference: earlier, mailed: mailReady() };
     if (await overLimit("form")) return { status: "limited" };
 
     if (cv) stored = await saveUpload(cv.bytes);
@@ -56,7 +57,7 @@ export async function submitForm(kind: Kind, submissionKey: string, seconds: num
     // The request is saved by now, so a slow or broken mail server can't lose it.
     if (job) after(() => sendEmails(job));
     else if (stored) await removeUpload(stored);
-    return { status: "sent", reference };
+    return { status: "sent", reference, mailed: mailReady() };
   } catch (error) {
     if (stored) await removeUpload(stored);
     console.error("Form could not be saved:", (error as Error).message);

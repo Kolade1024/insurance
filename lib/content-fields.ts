@@ -3,6 +3,7 @@
  * from it, the server checks saves against it, and pages fall back to its defaults.
  */
 import { homeQuestions } from "../app/content.ts";
+import * as legal from "../app/legal.ts";
 import { offeredLabels, products, type Product } from "../app/products.ts";
 
 export type Item = Record<string, string>;
@@ -19,7 +20,7 @@ export type ContentField = {
   item?: string;
   required?: boolean;
 };
-export type Section = { id: string; label: string; group: string; hint?: string; permission?: "licences"; fields: ContentField[]; defaults: Value };
+export type Section = { id: string; label: string; group: string; hint?: string; permission?: "licences" | "legal"; fields: ContentField[]; defaults: Value };
 
 const line = (name: string, label: string, hint?: string): ContentField => ({ name, label, type: "line", hint });
 const area = (name: string, label: string, hint?: string): ContentField => ({ name, label, type: "text", hint });
@@ -70,6 +71,15 @@ export const sections: Section[] = [
     ],
     defaults: { roles: [], offer: "", requirements: "" },
   },
+  ...(["privacy", "terms"] as const).map((id): Section => ({
+    id,
+    label: id === "privacy" ? "Privacy" : "Terms",
+    group: "Legal pages",
+    permission: "legal",
+    hint: "Ask a lawyer to check the wording. The privacy page must match what the website really does.",
+    fields: [must(area("intro", "Introduction")), { name: "clauses", label: "Sections", type: "list", item: "section", fields: [must(line("title", "Heading")), must(area("text", "Text", "Leave an empty line to start a new paragraph."))] }],
+    defaults: legal[id],
+  })),
   { id: "questions", label: "Home page questions", group: "Page text", fields: [questions], defaults: { questions: homeQuestions } },
   ...Object.entries(pageText).map(([id, [label, title, intro]]): Section => ({ id: `page-${id}`, label, group: "Page text", fields: [must(line("title", "Headline")), must(area("intro", "Introduction"))], defaults: { title, intro } })),
   ...products.map((p): Section => ({
@@ -129,12 +139,15 @@ export function cleanSection(section: Section, input: unknown): { value: Value; 
   return { value, error };
 }
 
+type Legal = { intro: string; clauses: { title: string; text: string }[] };
 export type SiteContent = {
   contact: { phone: string; email: string; address: string; hours: string; privacyContact: string; registration: string };
   licences: { region: string; holder: string; number: string; regulator: string; checkedOn: string }[];
   company: { story: string; team: string };
   careers: { roles: { title: string; location: string; type: string; summary: string }[]; offer: string; requirements: string };
   questions: { q: string; a: string }[];
+  privacy: Legal;
+  terms: Legal;
   pages: Record<PageId, { title: string; intro: string }>;
   /** Only the ones on sale or not confirmed yet. */
   products: Product[];
@@ -152,6 +165,8 @@ export function mergeContent(saved: Record<string, Value>): SiteContent {
     company: of("company") as SiteContent["company"],
     careers: of("careers") as SiteContent["careers"],
     questions: of("questions").questions as SiteContent["questions"],
+    privacy: of("privacy") as Legal,
+    terms: of("terms") as Legal,
     pages: Object.fromEntries(Object.keys(pageText).map((id) => [id, of(`page-${id}`)])) as SiteContent["pages"],
     products: products.map((p) => ({ ...p, ...of(`product-${p.slug}`) }) as Product).filter((p) => p.offered !== "none"),
   };

@@ -1,7 +1,7 @@
 /** Who may do what. Every page, action and download checks this on the server. */
 export const roles = ["admin", "staff", "editor", "agent"] as const;
 export type Role = (typeof roles)[number];
-export type Permission = "requests" | "people" | "content" | "licences" | "portal";
+export type Permission = "requests" | "people" | "content" | "licences" | "legal" | "portal";
 
 export const roleLabels: Record<Role, string> = { admin: "Admin", staff: "Staff", editor: "Editor", agent: "Agent" };
 export const roleHelp: Record<Exclude<Role, "agent">, string> = {
@@ -13,7 +13,7 @@ export const roleHelp: Record<Exclude<Role, "agent">, string> = {
 export const roleOptions = Object.entries(roleHelp).map(([value, help]) => ({ value, label: roleLabels[value as Role], help }));
 
 const granted: Record<Role, Permission[]> = {
-  admin: ["requests", "people", "content", "licences"],
+  admin: ["requests", "people", "content", "licences", "legal"],
   staff: ["requests"],
   editor: ["content"],
   agent: ["portal"],

@@ -19,8 +19,6 @@ Website for Everora Life, a trading name of Everora Financial Group Inc. Built w
 | `test` (default) | The whole site, open to anyone with the link, with `noindex`, "test form" notices, and `[TEST]` in email subjects |
 | `live` | The public website |
 
-Stay on `test` until the client's licence has been checked on the regulator's register. Real personal details must not be collected before then.
-
 ## Run it on your computer
 
 You need Node 22 or later and a MySQL or MariaDB database.
@@ -47,14 +45,14 @@ The first admin signs in at `/login` with `ADMIN_EMAIL` and the password that `a
 | --- | --- |
 | Phone, email, hours, company story, products, open roles, page headings, home page questions | **Website text** in `/admin` |
 | Company licences | **Website text** in `/admin`, admins only |
-| Privacy and Terms | `app/privacy/page.tsx`, `app/terms/page.tsx` |
+| Privacy and Terms | **Website text** in `/admin`, admins only. The starting text is in `app/legal.ts` |
 | Menu and brand name | `app/content.ts` |
 | Starting product text, and adding a product | `app/products.ts` |
 | Form questions and email wording | `lib/forms.ts` |
 | Colours | the variables at the top of `app/globals.css` |
 | Logo files | `public/brand/`, and `app/logo.tsx` for the one drawn on the site |
 
-Anything the client hasn't supplied shows as `[SOMETHING REQUIRED]`. It disappears when you fill in the matching value.
+Anything the client hasn't supplied is left off the website until you fill it in. The licences page and its links appear once a licence is added.
 
 Right after an upload, a page can show the starting text for its first visitor. It then changes to your saved text.
 
@@ -96,7 +94,7 @@ To update the site, run `npm run package` again, upload the new `deploy.tar.gz`,
 ## Go live
 
 - [ ] Licence checked on the regulator's register, and entered in **Website text**
-- [ ] No `REQUIRED` placeholders left on any page
+- [ ] Contact details filled in under **Website text**
 - [ ] Privacy and Terms completed by a lawyer
 - [ ] Product pages checked by a licensed agent in each market
 - [ ] Test requests, test accounts and test CVs deleted

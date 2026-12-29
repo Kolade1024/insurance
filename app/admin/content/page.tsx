@@ -14,12 +14,11 @@ export default function Page() {
   );
 }
 
-/** What visitors would still see as a gold "required" label. */
+/** Details the website leaves out until someone fills them in. */
 function missing(saved: Record<string, Value>) {
   const c = mergeContent(saved);
   const gaps: Record<string, number> = {
     contact: Object.values(c.contact).filter((v) => !v).length,
-    licences: c.licences.length ? 0 : 1,
     company: Object.values(c.company).filter((v) => !v).length,
     careers: [c.careers.offer, c.careers.requirements, c.careers.roles.length].filter((v) => !v).length,
   };
@@ -35,7 +34,7 @@ async function Sections() {
       <AdminBar user={user} current="/admin/content" />
       <main className="admin-main">
         <h1>Website text</h1>
-        {["Business", "Products", "Page text"].map((group) => (
+        {["Business", "Products", "Page text", "Legal pages"].filter((g) => g !== "Legal pages" || can(user.role, "legal")).map((group) => (
           <section key={group} className="admin-card">
             <h2>{group}</h2>
             <ul className="section-list">
@@ -46,7 +45,7 @@ async function Sections() {
                     <Link href={`/admin/content/${s.id}`}>{s.label}</Link>
                     {gaps[s.id] > 0 && (
                       <span className="badge" data-status="new">
-                        {gaps[s.id]} missing
+                        {s.group === "Products" ? "Country not set" : `${gaps[s.id]} empty`}
                       </span>
                     )}
                   </li>
@@ -54,7 +53,7 @@ async function Sections() {
             </ul>
           </section>
         ))}
-        <p>The privacy and terms pages aren&apos;t here because a lawyer needs to approve every change to them.</p>
+        <p>Anything empty is left off the website until you fill it in.</p>
       </main>
     </>
   );

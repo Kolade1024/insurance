@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getContent } from "@/lib/content";
 import { Icon } from "../../icons";
-import { Needed } from "../../needed";
 import { products } from "../../products";
 import { Questions, Shell } from "../../shell";
 
@@ -40,13 +39,11 @@ export default async function Page({ params }: PageProps<"/insurance/[slug]">) {
         </Link>
       }
     >
-      <p className="block notice">
-        {product.offered === "unconfirmed" ? (
-          <Needed>{`CLIENT TO CONFIRM ${product.name.toUpperCase()} IS OFFERED IN CANADA, THE US OR BOTH`}</Needed>
-        ) : (
-          `Available in ${{ CA: "Canada", US: "the United States", both: "Canada and the United States", none: "" }[product.offered]}, where our agents are licensed.`
-        )}
-      </p>
+      {product.offered !== "unconfirmed" && (
+        <p className="block notice">
+          Available in {{ CA: "Canada", US: "the United States", both: "Canada and the United States", none: "" }[product.offered]}, where our agents are licensed.
+        </p>
+      )}
 
       <section className="block split">
         <h2>What it can help with</h2>

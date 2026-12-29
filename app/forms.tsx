@@ -228,8 +228,8 @@ export function EnquiryForm({
         <Icon name="check" />
         <h2>Thank you. We have your request.</h2>
         <p>
-          Your reference is <b className="reference">{result.reference}</b>. {form.done} We&apos;re also sending a confirmation
-          to your email address.
+          Your reference is <b className="reference">{result.reference}</b>. {form.done}
+          {result.mailed && " We're also sending a confirmation to your email address."}
         </p>
         <button
           type="button"
@@ -332,7 +332,7 @@ export function QuoteForm({ live, phone }: { live: LiveOptions; phone: string })
       live={live}
       phone={phone}
       next={[
-        { title: "You get a reference", text: "We confirm by email that your request arrived." },
+        { title: "You get a reference", text: "Keep it in case you need to follow up." },
         { title: "An agent contacts you", text: "They'll ask about your needs and answer your questions." },
         { title: "You compare and decide", text: "There's no obligation to buy." },
       ]}

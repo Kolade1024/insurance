@@ -207,19 +207,6 @@ i {
 .skip:focus {
   translate: none;
 }
-.needed {
-  padding: 0.1em 0.5em;
-  border: 1px dashed currentColor;
-  border-radius: 8px;
-  font: 600 0.86em/1.5 var(--font-inter), sans-serif;
-  letter-spacing: 0;
-  color: var(--gold-deep);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-.foot .needed {
-  color: var(--gold);
-}
 @media (hover: hover) {
   .pill:hover {
     background: #fff;

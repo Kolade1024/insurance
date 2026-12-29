@@ -13,6 +13,9 @@ const inboxes: Record<Kind, string | undefined> = {
   "agent-interest": process.env.NOTIFY_AGENT_INTEREST,
 };
 
+/** Without these settings the site works, but sends nothing and mustn't promise an email. */
+export const mailReady = () => Boolean(process.env.SMTP_HOST && process.env.MAIL_FROM);
+
 function transport() {
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, MAIL_FROM } = process.env;
   if (!SMTP_HOST || !MAIL_FROM) throw new Error("Email is not configured. Set SMTP_HOST and MAIL_FROM.");

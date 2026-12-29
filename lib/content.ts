@@ -50,7 +50,8 @@ export const findSection = (id: string) => sections.find((s) => s.id === id);
 
 export function menuFor(content: SiteContent): NavGroup[] {
   const shown = new Set(content.products.map((p) => `/insurance/${p.slug}`));
-  return nav.map((g) => ({ ...g, items: g.items.filter((i) => !i.href.startsWith("/insurance/") || shown.has(i.href)) }));
+  if (content.licences.length) shown.add("/licences");
+  return nav.map((g) => ({ ...g, items: g.items.filter((i) => !/^\/(insurance\/|licences)/.test(i.href) || shown.has(i.href)) }));
 }
 
 /** Form options that follow what staff have entered. */

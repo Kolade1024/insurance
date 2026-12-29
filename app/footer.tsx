@@ -4,10 +4,9 @@ import type { SiteContent } from "@/lib/content-fields";
 import { brand, telHref, type NavGroup } from "./content";
 import { Icon } from "./icons";
 import { Mark } from "./logo";
-import { Needed } from "./needed";
 
 export function Footer({ content, menu }: { content: SiteContent; menu: NavGroup[] }) {
-  const { phone, email, address } = content.contact;
+  const { phone, email, address, registration } = content.contact;
   return (
     <footer className="foot">
       <div className="foot-top">
@@ -38,9 +37,20 @@ export function Footer({ content, menu }: { content: SiteContent; menu: NavGroup
         <div>
           <h2>Talk to us</h2>
           <ul className="foot-contact">
-            <li>{phone ? <a href={telHref(phone)}>{phone}</a> : <Needed>PHONE NUMBER REQUIRED</Needed>}</li>
-            <li>{email ? <a href={`mailto:${email}`}>{email}</a> : <Needed>EMAIL REQUIRED</Needed>}</li>
-            <li>{address || <Needed>OFFICE ADDRESS REQUIRED</Needed>}</li>
+            {phone && (
+              <li>
+                <a href={telHref(phone)}>{phone}</a>
+              </li>
+            )}
+            {email && (
+              <li>
+                <a href={`mailto:${email}`}>{email}</a>
+              </li>
+            )}
+            {address && <li>{address}</li>}
+            <li>
+              <Link href="/contact">Send us a message</Link>
+            </li>
           </ul>
         </div>
       </div>
@@ -48,8 +58,7 @@ export function Footer({ content, menu }: { content: SiteContent; menu: NavGroup
       <div className="foot-legal">
         <div>
           <p>
-            {brand.name} is a trading name of {brand.legalName}{" "}
-            {content.licences.length === 0 && <Needed>VERIFIED LICENCE NUMBER REQUIRED</Needed>}
+            {brand.name} is a trading name of {brand.legalName} {registration}
           </p>
           <p>
             This website gives general information. It isn&apos;t advice or an offer of insurance. What&apos;s available
@@ -57,7 +66,7 @@ export function Footer({ content, menu }: { content: SiteContent; menu: NavGroup
           </p>
         </div>
         <p className="foot-small">
-          <Link href="/licences">Licences</Link>
+          {content.licences.length > 0 && <Link href="/licences">Licences</Link>}
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
           <Link href="/login">Agent sign in</Link>

@@ -45,13 +45,22 @@ export default async function Page() {
         </div>
         <Steps items={steps} />
       </section>
-      <section className="block split">
-        <h2>What we offer</h2>
-        <div className="stack">
-          <Paragraphs text={content.careers.offer} need="TRAINING, LICENSING SUPPORT AND PART-TIME OPTIONS REQUIRED" />
-          <Paragraphs text={content.careers.requirements} need="REQUIREMENTS TO JOIN REQUIRED" />
-        </div>
-      </section>
+      {content.careers.offer && (
+        <section className="block split">
+          <h2>What we offer</h2>
+          <div className="stack">
+            <Paragraphs text={content.careers.offer} />
+          </div>
+        </section>
+      )}
+      {content.careers.requirements && (
+        <section className="block split">
+          <h2>What you need to join</h2>
+          <div className="stack">
+            <Paragraphs text={content.careers.requirements} />
+          </div>
+        </section>
+      )}
       <section className="block split">
         <h2>Common questions</h2>
         <Questions items={questions} />

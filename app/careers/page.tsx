@@ -4,7 +4,6 @@ import { getContent, liveOptions } from "@/lib/content";
 import { brand } from "../content";
 import { EnquiryForm } from "../forms";
 import { Icon } from "../icons";
-import { Needed } from "../needed";
 import { Shell } from "../shell";
 
 export const metadata: Metadata = {
@@ -43,10 +42,7 @@ export default async function Page() {
           </ul>
         ) : (
           <div className="stack">
-            <p>
-              <Needed>OPEN JOB ROLES REQUIRED</Needed>
-            </p>
-            <p>You can still send a general application below.</p>
+            <p>No roles are listed at the moment. You can still send a general application below.</p>
           </div>
         )}
       </section>
@@ -66,7 +62,7 @@ export default async function Page() {
           phone={content.contact.phone}
           aboutTitle="Your application"
           next={[
-            { title: "You get a reference", text: "We confirm by email that your application arrived." },
+            { title: "You get a reference", text: "Keep it in case you need to follow up." },
             { title: "We read it", text: "Only our hiring staff can open your CV." },
             { title: "We reply", text: "By email, with the next step either way." },
           ]}

@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { createToken, endSession, readToken, requireUser, spendToken, startSession } from "@/lib/auth";
 import { isEmail, isName, isPhone, regions } from "@/lib/forms";
 import { clearLimit, overLimit } from "@/lib/limits";
-import { agentInbox, appUrl, sendNote } from "@/lib/mail";
+import { agentInbox, appUrl, mailReady, sendNote } from "@/lib/mail";
 import { hashPassword, passwordMatches, passwordProblem } from "@/lib/passwords";
 import { homeOf } from "@/lib/roles";
 import { createUser, findUserByEmail, firstAdmin, markVerified, saveLicence, setDetails, setPassword } from "@/lib/users";
@@ -71,6 +71,8 @@ export async function signOut() {
 
 export async function register(_: State, form: FormData): Promise<State> {
   try {
+    // Both of these depend on an emailed link.
+    if (!mailReady()) return bad("Online sign-up isn't open yet. Send us a message from the contact page and we'll add you.");
     const email = text(form, "email", 254).toLowerCase();
     const name = text(form, "name", 160).replace(/\s+/g, " ");
     const phone = text(form, "phone", 40);
@@ -121,6 +123,7 @@ export async function forgotPassword(_: State, form: FormData): Promise<State> {
   try {
     const email = text(form, "email", 254).toLowerCase();
     if (!isEmail(email)) return bad("Enter an email address like name@example.com.");
+    if (!mailReady()) return bad("We can't send emails yet. Ask an admin for help.");
     if (await overLimit("register")) return bad("Too many attempts. Try again in an hour.");
     const user = await findUserByEmail(email);
     if (user && !["rejected", "suspended"].includes(user.status) && !(await overLimit("mail", email)))

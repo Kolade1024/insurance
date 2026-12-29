@@ -38,7 +38,13 @@ test("passwords", async () => {
   assert.equal(passwordProblem("green tractor 88", "a@b.co"), null);
 });
 test("only admins manage people and licences; agents only reach their own area", () => {
-  for (const p of ["people", "licences"] as const) assert.deepEqual(roles.filter((r) => can(r, p)), ["admin"]);
+  for (const p of ["people", "licences", "legal"] as const) assert.deepEqual(roles.filter((r) => can(r, p)), ["admin"]);
   assert.deepEqual(roles.filter((r) => can(r, "requests")), ["admin", "staff"]);
   for (const p of ["requests", "people", "content", "licences"] as const) assert.ok(!can("agent", p));
+});
+test("privacy and terms can be changed, and start with real text", () => {
+  const { privacy, terms } = mergeContent({ terms: { intro: "New", clauses: [{ title: "A", text: "B" }] } });
+  assert.ok(privacy.clauses.length > 4);
+  assert.deepEqual(terms, { intro: "New", clauses: [{ title: "A", text: "B" }] });
+  assert.ok(cleanSection(section("terms"), { intro: "x", clauses: [{ title: "Only a heading" }] }).error);
 });

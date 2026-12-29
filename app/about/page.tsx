@@ -45,13 +45,22 @@ export default async function Page() {
           ))}
         </dl>
       </section>
-      <section className="block split">
-        <h2>Our story</h2>
-        <div className="stack">
-          <Paragraphs text={content.company.story} need="COMPANY STORY, FOUNDING YEAR AND MISSION REQUIRED" />
-          <Paragraphs text={content.company.team} need="TEAM NAMES AND ROLES REQUIRED" />
-        </div>
-      </section>
+      {content.company.story && (
+        <section className="block split">
+          <h2>Our story</h2>
+          <div className="stack">
+            <Paragraphs text={content.company.story} />
+          </div>
+        </section>
+      )}
+      {content.company.team && (
+        <section className="block split">
+          <h2>Our team</h2>
+          <div className="stack">
+            <Paragraphs text={content.company.team} />
+          </div>
+        </section>
+      )}
       {agents.length > 0 && (
         <section className="block split">
           <h2>Our agents</h2>
@@ -67,12 +76,16 @@ export default async function Page() {
         <h2>Check who you&apos;re dealing with</h2>
         <div className="stack">
           <p>
-            {brand.name} is a trading name of {brand.legalName} Our licence details are listed by province and state, with a
-            link to check them yourself.
+            {brand.name} is a trading name of {brand.legalName}{" "}
+            {content.licences.length > 0
+              ? "Our licence details are listed by province and state, with a link to check them yourself."
+              : "Before you buy, ask your agent for their licence number and look it up with your province or state regulator."}
           </p>
-          <Link className="btn btn-ink" href="/licences">
-            Licences &amp; registration <Icon name="arrowRight" />
-          </Link>
+          {content.licences.length > 0 && (
+            <Link className="btn btn-ink" href="/licences">
+              Licences &amp; registration <Icon name="arrowRight" />
+            </Link>
+          )}
         </div>
       </section>
     </Shell>
